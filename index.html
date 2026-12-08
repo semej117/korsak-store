@@ -1765,8 +1765,11 @@ body.modal-open { overflow: hidden !important; }
      <p style="color: #9ca3af; font-size: 13px; margin-bottom: 12px;">Приглашайте друзей по ссылке: друг получит <strong>-10%</strong> на первый заказ, а вы — до <strong>20% кэшбэка Корсами</strong> с его покупок!</p>
      <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;">
        <input type="text" id="profRefLinkInput" readonly value="..." style="flex: 1; min-width: 220px; padding: 10px 12px; background: #11131a; border: 1px solid #262938; border-radius: 8px; color: #f58220; font-size: 13px; font-weight: 600;">
-       <button type="button" onclick="copyKorsakRefLink()" style="padding: 10px 16px; background: #f58220; color: #111; border: none; border-radius: 8px; font-weight: 800; font-size: 13px; cursor: pointer;">📋 Скопировать ссылку</button>
-     </div>
+       <button type="button" onclick="copyKorsakRefLink()" style="padding: 10px 16px; background: #f58220; color: #111; border: none; border-radius: 8px; font-weight: 800; font-size: 13px; cursor: pointer;">📋 Реф. ссылка</button>
+      <button type="button" onclick="copyKorsakPlayerCardLink()" style="padding: 10px 16px; background: #1e2230; color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.45); border-radius: 8px; font-weight: 800; font-size: 13px; cursor: pointer;">🪪 Скопировать визитку</button>
+      <button type="button" onclick="previewMyPlayerCard()" style="padding: 10px 14px; background: #161822; color: #d1d5db; border: 1px solid #2e3346; border-radius: 8px; font-weight: 700; font-size: 13px; cursor: pointer;">👁 Предпросмотр</button>
+    </div>
+
      <div style="font-size: 12px; color: #6b7280;">Персональный ID профиля: <strong id="profCopyId" style="color: #9ca3af;">...</strong></div>
    </div>
    <div style="background: #161822; border: 1px solid #262938; border-radius: 14px; padding: 20px; margin-bottom: 20px;">
@@ -1826,6 +1829,19 @@ body.modal-open { overflow: hidden !important; }
       <button class="modal-close" onclick="closeGameDetailModal()">✕</button>
     </div>
     <div class="modal-body" id="gdModalBody" style="padding: 0; gap: 0;"></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="korsakPlayerCardModal" onclick="if(event.target===this) this.classList.remove('open')">
+  <div class="modal-box" style="max-width: 520px; border: 1.5px solid rgba(245, 130, 32, 0.55); box-shadow: 0 28px 70px rgba(0,0,0,0.9);">
+    <div class="modal-header" style="background: linear-gradient(90deg, #1b1615, #141722);">
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <span style="font-size: 18px;">🦊</span>
+        <h3 style="color: #fff; font-size: 16px; font-weight: 800;">Карточка игрока Korsak</h3>
+      </div>
+      <button class="modal-close" onclick="document.getElementById('korsakPlayerCardModal').classList.remove('open')">✕</button>
+    </div>
+    <div class="modal-body" id="korsakPlayerCardBody" style="padding: 20px; gap: 16px;"></div>
   </div>
 </div>
 
@@ -7065,6 +7081,134 @@ renderCloudProfile = async function() {
   await _prevProfPurch();
   await loadUserPurchasesHistory();
 };
+
+// ==================== ПУБЛИЧНАЯ КАРТОЧКА-ВИЗИТКА ИГРОКА (?player=...) ====================
+function getKorsakPlayerCardUrl(profileId) {
+  return window.location.origin + window.location.pathname + '?player=' + encodeURIComponent(profileId);
+}
+
+function copyKorsakPlayerCardLink() {
+  let u = null;
+  try { u = JSON.parse(localStorage.getItem('korsak_active_user') || 'null'); } catch (e) {}
+  if (!u || !u.id) return;
+  const url = getKorsakPlayerCardUrl(u.id);
+  navigator.clipboard.writeText(url).then(function() {
+    alert('🪪 Ссылка на вашу визитку игрока скопирована!\nОтправьте её в Discord или Telegram — при переходе друг увидит ваши медали и сможет забрать -10% по вашему приглашению.');
+  });
+}
+
+function previewMyPlayerCard() {
+  let u = null;
+  try { u = JSON.parse(localStorage.getItem('korsak_active_user') || 'null'); } catch (e) {}
+  if (u && u.id) openPublicPlayerCard(u.id, true);
+}
+
+async function openPublicPlayerCard(profileId, isSelfPreview) {
+  const modal = document.getElementById('korsakPlayerCardModal');
+  const body = document.getElementById('korsakPlayerCardBody');
+  if (!modal || !body || !profileId) return;
+
+  body.innerHTML = '<div style="text-align:center;color:#9ca3af;padding:24px;">Загружаем карточку игрока...</div>';
+  modal.classList.add('open');
+
+  try {
+    const res = await fetch(
+      SUPABASE_URL + '/rest/v1/profiles?id=eq.' + encodeURIComponent(profileId) +
+      '&select=id,tg_username,email,avatar_url,spent,refs,unlocked_achievements,claimed_achievements,wishlist',
+      { headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY } }
+    );
+    const rows = await res.json();
+    const p = Array.isArray(rows) && rows[0] ? rows[0] : null;
+    if (!p) {
+      body.innerHTML = '<div style="text-align:center;color:#ef4444;padding:20px;">Карточка игрока не найдена.</div>';
+      return;
+    }
+
+    renderPublicPlayerCardContent(body, p, isSelfPreview);
+  } catch (e) {
+    body.innerHTML = '<div style="text-align:center;color:#ef4444;padding:20px;">Не удалось загрузить визитку.</div>';
+  }
+}
+
+function renderPublicPlayerCardContent(body, p, isSelfPreview) {
+  const sp = Number(p.spent || 0);
+  let rankTitle = '🦊 Новичок стаи';
+  let rankColor = '#9ca3af';
+  if (sp >= 10000) { rankTitle = '👑 Легенда Korsak'; rankColor = '#fbbf24'; }
+  else if (sp >= 3000) { rankTitle = '🗡️ Охотник Korsak'; rankColor = '#f58220'; }
+  else if (sp >= 1000) { rankTitle = '🧭 Следопыт Korsak'; rankColor = '#38bdf8'; }
+
+  const displayName = p.tg_username
+    ? p.tg_username
+    : (p.email ? (p.email.split('@')[0] + '***') : 'Игрок Korsak');
+
+  const avaHtml = p.avatar_url
+    ? '<img src="' + p.avatar_url + '" style="width:72px;height:72px;border-radius:50%;border:2.5px solid #f58220;object-fit:cover;flex-shrink:0;">'
+    : '<div style="width:72px;height:72px;border-radius:50%;background:rgba(245,130,32,0.16);border:2.5px solid #f58220;display:flex;align-items:center;justify-content:center;font-size:32px;flex-shrink:0;">🦊</div>';
+
+  const allMedals = Array.from(new Set((p.unlocked_achievements || []).concat(p.claimed_achievements || [])));
+  const medalObjs = (typeof KORSAK_ACHIEVEMENTS !== 'undefined')
+    ? KORSAK_ACHIEVEMENTS.filter(function(a) { return allMedals.includes(a.id); })
+    : [];
+
+  const medalsHtml = medalObjs.length > 0
+    ? medalObjs.slice(0, 12).map(function(m) {
+        return '<div title="' + m.title + '" style="width:44px;height:50px;clip-path:polygon(50% 0%,96% 25%,96% 75%,50% 100%,4% 75%,4% 25%);background:linear-gradient(135deg,#fbbf24,#f58220);padding:2px;display:inline-flex;align-items:center;justify-content:center;">' +
+          '<div style="width:100%;height:100%;clip-path:polygon(50% 0%,96% 25%,96% 75%,50% 100%,4% 75%,4% 25%);background:#181412;display:flex;align-items:center;justify-content:center;font-size:20px;">' + m.icon + '</div>' +
+        '</div>';
+      }).join('')
+    : '<span style="font-size:12px;color:#6b7280;">Пока открывает первые медали...</span>';
+
+  const wishTitles = (Array.isArray(p.wishlist) ? p.wishlist : [])
+    .map(resolveCartItem).filter(Boolean).slice(0, 4).map(function(it) { return it.title; });
+
+  const wishHtml = wishTitles.length > 0
+    ? '<div style="background:#0f1118;border:1px solid #222634;border-radius:12px;padding:12px;"><div style="font-size:11px;font-weight:800;color:#f43f5e;margin-bottom:6px;">❤️ В вишлисте игрока:</div><div style="font-size:12px;color:#e5e7eb;line-height:1.5;">' + wishTitles.join(' · ') + '</div></div>'
+    : '';
+
+  const ctaHtml = isSelfPreview
+    ? '<button type="button" onclick="copyKorsakPlayerCardLink()" style="width:100%;padding:12px;background:#38bdf8;color:#111;border:none;border-radius:10px;font-weight:800;font-size:14px;cursor:pointer;">📋 Скопировать ссылку на мою визитку</button>'
+    : '<button type="button" onclick="acceptPlayerCardInvite(\'' + String(p.id).replace(/'/g, "\\'") + '\')" style="width:100%;padding:13px;background:linear-gradient(90deg,#f58220,#ea580c);color:#111;border:none;border-radius:10px;font-weight:900;font-size:14px;cursor:pointer;">🎁 Забрать скидку -10% по приглашению</button>';
+
+  body.innerHTML =
+    '<div style="display:flex;align-items:center;gap:16px;background:linear-gradient(135deg,#1d1714 0%,#12151f 100%);border:1px solid #2e3346;border-radius:14px;padding:16px;">' +
+      avaHtml +
+      '<div style="min-width:0;">' +
+        '<div style="font-size:19px;font-weight:800;color:#fff;overflow:hidden;text-overflow:ellipsis;">' + displayName + '</div>' +
+        '<div style="font-size:13px;font-weight:800;color:' + rankColor + ';margin-top:3px;">' + rankTitle + '</div>' +
+        '<div style="font-size:12px;color:#9ca3af;margin-top:4px;">🎖 Медалей: <strong style="color:#fff;">' + medalObjs.length + ' / 24</strong> · 🤝 Друзей: <strong style="color:#fff;">' + (p.refs || 0) + '</strong></div>' +
+      '</div>' +
+    '</div>' +
+    '<div style="background:#0f1118;border:1px solid #222634;border-radius:12px;padding:12px;">' +
+      '<div style="font-size:11px;font-weight:800;color:#fbbf24;margin-bottom:8px;">🏆 Витрина достижений</div>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:6px;">' + medalsHtml + '</div>' +
+    '</div>' +
+    wishHtml +
+    ctaHtml;
+}
+
+function acceptPlayerCardInvite(refId) {
+  localStorage.setItem('korsak_ref_by', refId);
+  document.getElementById('korsakPlayerCardModal').classList.remove('open');
+  switchHubTab('profile');
+  if (!localStorage.getItem('korsak_active_user')) {
+    switchAuthMode('register');
+    const st = document.getElementById('authStatusMsg');
+    if (st) {
+      st.style.color = '#10b981';
+      st.textContent = '🎁 Приглашение принято! Зарегистрируйтесь, чтобы получить -10% на первый заказ.';
+    }
+  }
+}
+
+(function checkUrlPlayerCard() {
+  try {
+    const pId = new URLSearchParams(window.location.search).get('player');
+    if (pId && pId.trim()) {
+      setTimeout(function() { openPublicPlayerCard(pId.trim(), false); }, 350);
+    }
+  } catch (e) {}
+})();
 
 initFaqCenter();
 </script>
