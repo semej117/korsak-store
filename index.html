@@ -4041,16 +4041,6 @@ disc = Math.max(disc, Number(u.promo_discount || 0));
   const fox = Number(u.bonus || 0);
   const maxBonusPct = spent >= 1000 ? 100 : (spent >= 100 ? 50 : 30);
 
-  const minFox1 = Math.min(fox, Math.floor(singleUnitPrice * maxBonusPct / 100));
-  const minRub1 = singleUnitPrice - minFox1;
-  if (rub < minRub1) {
-    const needRub = Math.max(1, minRub1 - rub);
-    const topInput = document.getElementById('topUpAmountInput');
-    if (topInput) topInput.value = needRub;
-    openTopUpModal();
-    return;
-  }
-
   let selectedCopies = 1;
   const modal = document.getElementById('buyGameBalanceModal');
   const body = document.getElementById('buyGameModalBody');
@@ -5308,15 +5298,6 @@ async function handleOfflineBuyClick(offId) {
   const singleOffPrice = Math.round(g.price * (100 - disc) / 100);
   const rub = Number(u.balance || 0), fox = Number(u.bonus || 0);
   const offMaxPct = spent >= 1000 ? 100 : (spent >= 100 ? 50 : 30);
-
-  const minFox1 = Math.min(fox, Math.floor(singleOffPrice * offMaxPct / 100));
-  const minRub1 = singleOffPrice - minFox1;
-  if (rub < minRub1) {
-    const topInput = document.getElementById('topUpAmountInput');
-    if (topInput) topInput.value = Math.max(1, minRub1 - rub);
-    openTopUpModal();
-    return;
-  }
 
   let selectedOffCopies = 1;
   const modal = document.getElementById('buyGameBalanceModal');
