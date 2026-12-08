@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Korsak Staff Panel</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #0c0d10; color: #f3f4f6; padding: 24px 16px; }
+  .wrap { max-width: 860px; margin: 0 auto; }
+  .card { background: #161822; border: 1px solid #262938; border-radius: 16px; padding: 24px; margin-bottom: 20px; }
+  input, select { width: 100%; padding: 10px 12px; background: #11131a; border: 1px solid #262938; border-radius: 8px; color: #fff; font-size: 14px; }
+  button { padding: 10px 14px; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 13px; }
+  .btn-main { background: #f58220; color: #111; }
+  .btn-green { background: #10b981; color: #111; }
+  .btn-dark { background: #262938; color: #fff; border: 1px solid #374151; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="staffLoginCard" class="card" style="max-width: 420px; margin: 60px auto;">
+    <h2 style="color: #f58220; margin-bottom: 8px;">🔐 Служебный вход Korsak</h2>
+    <p style="font-size: 13px; color: #9ca3af; margin-bottom: 16px;">Авторизация через Supabase Auth с проверкой прав на уровне базы данных.</p>
+    <form onsubmit="staffLogin(event)" style="display: grid; gap: 10px;">
+      <input type="email" id="stEmail" placeholder="Email администратора" required>
+      <input type="password" id="stPass" placeholder="Пароль" required>
+      <button type="submit" class="btn-main" style="padding: 12px;">Войти в панель</button>
+    </form>
+    <div id="stLoginMsg" style="font-size: 13px; color: #ef4444; margin-top: 10px;"></div>
+  </div>
+
+  <div id="staffApp" style="display: none;">
+    <div class="card" style="border: 2px solid #f58220;">
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 16px;">
+        <h2 style="color: #f58220; font-size: 19px;">🛠️ Панель управления Korsak</h2>
+        <div style="display: flex; gap: 8px;">
+          <button type="button" class="btn-dark" onclick="loadPlayers()">🔄 Обновить</button>
+          <button type="button" class="btn-dark" onclick="staffLogout()">Выйти</button>
+        </div>
+      </div>
+
+      <div style="display: grid; gap: 12px;">
+        <select id="adminUserSelect" onchange="fillSelectedUser()">
+          <option value="">Загрузка списка игроков...</option>
+        </select>
+        <div id="adminCurrentStats" style="font-size: 13px; color: #d1d5db; background: #11131a; padding: 10px 14px; border-radius: 8px; border: 1px solid #262938;">Выберите игрока выше.</div>
+        <div class="grid2">
+          <div><label style="font-size:12px;color:#9ca3af;">Прибавить к выкупу (₽):</label><input type="number" id="adminAddSpent" placeholder="Напр. 450"></div>
+          <div><label style="font-size:12px;color:#9ca3af;">Пополнить/списать счёт (₽):</label><input type="number" id="adminAddRub" placeholder="Напр. 299 или -99"></div>
+          <div><label style="font-size:12px;color:#9ca3af;">Прибавить/списать Корсы:</label><input type="number" id="adminAddBonus" placeholder="Напр. 50 или -100"></div>
+          <div><label style="font-size:12px;color:#9ca3af;">Прибавить друзей (шт.):</label><input type="number" id="adminAddRefs" placeholder="Напр. 1"></div>
+        </div>
+        <div class="grid2">
+          <button type="button" class="btn-main" onclick="savePlayerUpdate()">✅ Применить начисление</button>
+          <button type="button" class="btn-dark" style="color:#f87171;" onclick="clearPlayerCases()">🗑️ Очистить кейсы</button>
+          <button type="button" id="adminToggleBanBtn" class="btn-dark" style="color:#fbbf24;" onclick="togglePlayerBan()">🚫 Заблокировать</button>
+          <button type="button" class="btn-dark" style="color:#ef4444;" onclick="deletePlayerAccount()">❌ Удалить аккаунт</button>
+        </div>
+        <div id="adminSaveStatus" style="font-size: 13px; color: #10b981;"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 style="color: #f58220; font-size: 16px; margin-bottom: 12px;">🎟 Управление промокодами (Корсы и скидки 1–100%)</h3>
+      <div class="grid2" style="margin-bottom: 12px;">
+        <input type="text" id="newPromoCodeStr" placeholder="Код (напр. SALE15)" style="text-transform: uppercase;">
+        <select id="newPromoCodeType" onchange="document.getElementById('newPromoCodeCoins').placeholder = this.value === 'discount' ? 'Скидка % (1–100)' : 'Награда Корсов';">
+          <option value="coins">🪙 Начислить Корсы</option>
+          <option value="discount">🏷 Скидка % на заказ</option>
+        </select>
+        <input type="number" id="newPromoCodeCoins" placeholder="Награда Корсов">
+        <input type="number" id="newPromoCodeMax" value="50" placeholder="Лимит активаций">
+        <button type="button" class="btn-main" onclick="createPromoCode()">➕ Создать код</button>
+      </div>
+      <div id="adminPromoCodesList" style="display: grid; gap: 8px;"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const SB_URL = (window.location.hostname.includes('workers.dev'))
+  ? '/sb'
+  : ('https:/' + '/' + ['eyrunuiikgphwpwnluqq', 'supabase', 'co'].join('.'));
+const SB_KEY = 'sb_publishable_YkkIvEf7j7B8G1S0URLR_A_19g4sJom';
+let ACCESS_TOKEN = sessionStorage.getItem('korsak_staff_jwt') || '';
+let PLAYERS = [];
+
+function authHeaders(extra) {
+  return Object.assign({
+    'apikey': SB_KEY,
+    'Authorization': 'Bearer ' + (ACCESS_TOKEN || SB_KEY),
+    'Content-Type': 'application/json'
+  }, extra || {});
+}
+
+async function staffLogin(e) {
+  e.preventDefault();
+  const email = document.getElementById('stEmail').value.trim();
+  const password = document.getElementById('stPass').value;
+  const msg = document.getElementById('stLoginMsg');
+  msg.textContent = 'Проверка...';
+  const res = await fetch(SB_URL + '/auth/v1/token?grant_type=password', {
+    method: 'POST',
+    headers: { 'apikey': SB_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password })
+  });
+  const data = await res.json();
+  if (!res.ok || !data.access_token) {
+    msg.textContent = '❌ Ошибка входа: неверный логин или пароль.';
+    return;
+  }
+  ACCESS_TOKEN = data.access_token;
+  sessionStorage.setItem('korsak_staff_jwt', ACCESS_TOKEN);
+  initStaffApp();
+}
+
+function staffLogout() {
+  ACCESS_TOKEN = '';
+  sessionStorage.removeItem('korsak_staff_jwt');
+  document.getElementById('staffApp').style.display = 'none';
+  document.getElementById('staffLoginCard').style.display = 'block';
+}
+
+async function initStaffApp() {
+  if (!ACCESS_TOKEN) return;
+  document.getElementById('staffLoginCard').style.display = 'none';
+  document.getElementById('staffApp').style.display = 'block';
+  await loadPlayers();
+  await loadPromos();
+}
+
+async function loadPlayers() {
+  const sel = document.getElementById('adminUserSelect');
+  const res = await fetch(SB_URL + '/rest/v1/profiles?select=*&order=created_at.desc', { headers: authHeaders() });
+  const rows = await res.json();
+  if (!Array.isArray(rows)) { staffLogout(); return; }
+  PLAYERS = rows;
+  sel.innerHTML = '<option value="">-- Выберите игрока (' + rows.length + ') --</option>' +
+    rows.map(p => '<option value="' + p.id + '">' + (p.is_banned ? '🚫 ' : '') + (p.tg_username ? p.tg_username + ' | ' : '') + (p.email || p.id) + ' (Счёт: ' + (p.balance || 0) + ' ₽ | Выкуп: ' + (p.spent || 0) + ' ₽)</option>').join('');
+}
+
+function fillSelectedUser() {
+  const p = PLAYERS.find(x => x.id === document.getElementById('adminUserSelect').value);
+  const info = document.getElementById('adminCurrentStats');
+  if (!p) { info.textContent = 'Выберите игрока выше.'; return; }
+  info.innerHTML = 'Выбран: <strong>' + (p.tg_username || p.email || p.id) + '</strong> • Выкуп: <strong>' + (p.spent || 0) + ' ₽</strong> • Счёт: <strong>' + (p.balance || 0) + ' ₽</strong> • Корсы: <strong>' + (p.bonus || 0) + '</strong>';
+  document.getElementById('adminToggleBanBtn').textContent = p.is_banned ? '✅ Разблокировать' : '🚫 Заблокировать';
+}
+
+async function savePlayerUpdate() {
+  const id = document.getElementById('adminUserSelect').value;
+  const p = PLAYERS.find(x => x.id === id);
+  if (!p) return;
+  const patch = {
+    balance: Math.max(0, (p.balance || 0) + Number(document.getElementById('adminAddRub').value || 0)),
+    spent: Math.max(0, (p.spent || 0) + Number(document.getElementById('adminAddSpent').value || 0)),
+    bonus: Math.max(0, (p.bonus || 0) + Number(document.getElementById('adminAddBonus').value || 0)),
+    refs: Math.max(0, (p.refs || 0) + Number(document.getElementById('adminAddRefs').value || 0))
+  };
+  const res = await fetch(SB_URL + '/rest/v1/profiles?id=eq.' + encodeURIComponent(id), {
+    method: 'PATCH', headers: authHeaders({ 'Prefer': 'return=minimal' }), body: JSON.stringify(patch)
+  });
+  document.getElementById('adminSaveStatus').textContent = res.ok ? '✅ Сохранено!' : '❌ Нет прав на изменение (проверь RLS/аккаунт).';
+  ['adminAddRub', 'adminAddSpent', 'adminAddBonus', 'adminAddRefs'].forEach(k => document.getElementById(k).value = '');
+  await loadPlayers();
+  document.getElementById('adminUserSelect').value = id;
+  fillSelectedUser();
+}
+
+async function clearPlayerCases() {
+  const id = document.getElementById('adminUserSelect').value;
+  if (!id || !confirm('Очистить кейсы для ' + id + '?')) return;
+  await fetch(SB_URL + '/rest/v1/case_openings?profile_id=eq.' + encodeURIComponent(id), { method: 'DELETE', headers: authHeaders() });
+  document.getElementById('adminSaveStatus').textContent = '✅ Кейсы очищены.';
+}
+
+async function togglePlayerBan() {
+  const id = document.getElementById('adminUserSelect').value;
+  const p = PLAYERS.find(x => x.id === id);
+  if (!p) return;
+  await fetch(SB_URL + '/rest/v1/profiles?id=eq.' + encodeURIComponent(id), {
+    method: 'PATCH', headers: authHeaders({ 'Prefer': 'return=minimal' }), body: JSON.stringify({ is_banned: !p.is_banned })
+  });
+  await loadPlayers();
+  document.getElementById('adminUserSelect').value = id;
+  fillSelectedUser();
+}
+
+async function deletePlayerAccount() {
+  const id = document.getElementById('adminUserSelect').value;
+  if (!id || !confirm('Навсегда удалить ' + id + '?')) return;
+  await fetch(SB_URL + '/rest/v1/case_openings?profile_id=eq.' + encodeURIComponent(id), { method: 'DELETE', headers: authHeaders() });
+  await fetch(SB_URL + '/rest/v1/profiles?id=eq.' + encodeURIComponent(id), { method: 'DELETE', headers: authHeaders() });
+  await loadPlayers();
+  fillSelectedUser();
+}
+
+async function loadPromos() {
+  const box = document.getElementById('adminPromoCodesList');
+  const res = await fetch(SB_URL + '/rest/v1/promo_codes?order=created_at.desc', { headers: authHeaders() });
+  const rows = await res.json();
+  box.innerHTML = (Array.isArray(rows) ? rows : []).map(p => {
+    const val = Number(p.reward_coins || 0);
+    const lbl = val < 0 ? ('🏷 Скидка ' + Math.abs(val) + '%') : ('+' + val + ' Корсов');
+    return '<div style="background:#11131a;border:1px solid #262938;border-radius:8px;padding:8px 12px;display:flex;justify-content:space-between;align-items:center;"><span><strong style="color:#f58220;">' + p.code + '</strong> · ' + lbl + ' (' + (p.used_by ? p.used_by.length : 0) + '/' + p.max_uses + ')</span><button class="btn-dark" style="color:#ef4444;padding:4px 8px;" onclick="delPromo(\'' + p.code + '\')">Удалить</button></div>';
+  }).join('');
+}
+
+async function createPromoCode() {
+  const code = (document.getElementById('newPromoCodeStr').value || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+  const type = document.getElementById('newPromoCodeType').value;
+  const raw = Number(document.getElementById('newPromoCodeCoins').value || 0);
+  const max = Math.max(1, Number(document.getElementById('newPromoCodeMax').value || 1));
+  if (!code || raw <= 0 || (type === 'discount' && raw > 100)) return;
+  const stored = type === 'discount' ? -Math.round(raw) : Math.round(raw);
+  await fetch(SB_URL + '/rest/v1/promo_codes', {
+    method: 'POST', headers: authHeaders(), body: JSON.stringify({ code, reward_coins: stored, max_uses: max, used_by: [] })
+  });
+  document.getElementById('newPromoCodeStr').value = '';
+  document.getElementById('newPromoCodeCoins').value = '';
+  await loadPromos();
+}
+
+async function delPromo(code) {
+  await fetch(SB_URL + '/rest/v1/promo_codes?code=eq.' + encodeURIComponent(code), { method: 'DELETE', headers: authHeaders() });
+  await loadPromos();
+}
+
+initStaffApp();
+</script>
+</body>
+</html>
