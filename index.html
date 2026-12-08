@@ -7131,6 +7131,9 @@ async function openPublicPlayerCard(profileId, isSelfPreview) {
 }
 
 function renderPublicPlayerCardContent(body, p, isSelfPreview) {
+  let curU = null;
+  try { curU = JSON.parse(localStorage.getItem('korsak_active_user') || 'null'); } catch (e) {}
+  if (curU && String(curU.id) === String(p.id)) isSelfPreview = true;
   const sp = Number(p.spent || 0);
   let rankTitle = '🦊 Новичок стаи';
   let rankColor = '#9ca3af';
@@ -7188,16 +7191,26 @@ function renderPublicPlayerCardContent(body, p, isSelfPreview) {
 }
 
 function acceptPlayerCardInvite(refId) {
+  let curU = null;
+  try { curU = JSON.parse(localStorage.getItem('korsak_active_user') || 'null'); } catch (e) {}
+  if (curU) {
+    if (String(curU.id) === String(refId)) {
+      alert('🚫 Нельзя активировать собственную реферальную ссылку!');
+    } else {
+      alert('ℹ️ Приветственная скидка -10% по приглашению действует только для новых пользователей при регистрации.');
+    }
+    document.getElementById('korsakPlayerCardModal').classList.remove('open');
+    return;
+  }
+
   localStorage.setItem('korsak_ref_by', refId);
   document.getElementById('korsakPlayerCardModal').classList.remove('open');
   switchHubTab('profile');
-  if (!localStorage.getItem('korsak_active_user')) {
-    switchAuthMode('register');
-    const st = document.getElementById('authStatusMsg');
-    if (st) {
-      st.style.color = '#10b981';
-      st.textContent = '🎁 Приглашение принято! Зарегистрируйтесь, чтобы получить -10% на первый заказ.';
-    }
+  switchAuthMode('register');
+  const st = document.getElementById('authStatusMsg');
+  if (st) {
+    st.style.color = '#10b981';
+    st.textContent = '🎁 Приглашение принято! Зарегистрируйтесь, чтобы получить -10% на первый заказ.';
   }
 }
 
