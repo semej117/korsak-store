@@ -5279,6 +5279,7 @@ async function handleOfflineBuyClick(offId) {
     const newSpent = wData.spent;
     u.balance = wData.balance; u.bonus = wData.bonus; u.spent = newSpent; u.promo_discount = 0;
     localStorage.setItem('korsak_active_user', JSON.stringify(u));
+    recordKorsakUserPurchase(u.id, g.title, 'offline', finalPrice);
     if (u.referred_by && newSpent >= 500) rewardSiteReferrer(u.referred_by, finalPrice, spent < 500);
     refreshBalanceWidgets();
     if (typeof renderCloudProfile === 'function') renderCloudProfile();
