@@ -394,7 +394,26 @@
     if (hello) hello.textContent = 'Привет! Напишите сюда название игры или вопрос — Telegram и VPN не нужны. ' +
       'Скриншоты оплаты можно прикрепить кнопкой 📎. Отвечаем ежедневно 18:00–23:00 (МСК), ответ появится прямо здесь.';
 
-    if (form) form.onsubmit = onSubmit;
+    if (form) {
+      form.onsubmit = onSubmit;
+      var chipsBar = el('div', 'display:flex;gap:6px;overflow-x:auto;padding:8px 14px;background:#12141d;border-top:1px solid #222634;scrollbar-width:none;');
+      var quickChips = [
+        '🎮 Посоветуй игру',
+        '📱 Как войти по QR?',
+        '🔌 Онлайн vs Офлайн',
+        '🎁 Скидки и Корсы'
+      ];
+      quickChips.forEach(function (label) {
+        var chip = el('button', 'background:#1c1f2e;color:#d1d5db;border:1px solid #2e3346;border-radius:999px;padding:5px 11px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;flex-shrink:0;', label);
+        chip.type = 'button';
+        chip.onclick = function () {
+          input.value = label;
+          onSubmit();
+        };
+        chipsBar.appendChild(chip);
+      });
+      form.parentNode.insertBefore(chipsBar, form);
+    }
     window.sendDemoChatMessage = onSubmit;
     setupAttach();
  
