@@ -1230,7 +1230,7 @@ body.modal-open { overflow: hidden !important; }
           <div class="stat-icon">🎁</div>
           <div>
             <h4>Скидки до 15% и бонусы</h4>
-            <span>Накопительная скидка растёт с каждым заказом, а за приглашённых друзей начисляем до 20% бонусами.</span>
+            <span>Накопительная скидка растёт с каждым заказом, а за каждого друга начисляем +50 Корсов и до 5% кэшбэка.</span>
           </div>
         </div>
       </div>
@@ -1360,12 +1360,12 @@ body.modal-open { overflow: hidden !important; }
         </div>
         <div class="info-card">
           <h3>🤝 Реферальная программа</h3>
-          <p>Друг получает <strong>скидку 10%</strong> на первый заказ. После того как его сумма покупок достигнет 500 ₽, вы получаете процент с каждого его заказа Корсами (1 монета = 1 ₽):</p>
+          <p>Друг получает <strong>скидку 10%</strong> на первый заказ. Когда сумма его покупок достигнет 500 ₽, вы сразу получаете <strong>+50 Корсов</strong> и процент с каждого его заказа (1 монета = 1 ₽):</p>
           <div class="tier-list">
-            <div class="tier-item"><span>1 – 3 друга</span><span class="tier-badge">5% кэшбэк</span></div>
-            <div class="tier-item"><span>4 – 8 друзей</span><span class="tier-badge">10% кэшбэк</span></div>
-            <div class="tier-item"><span>9 – 15 друзей</span><span class="tier-badge">15% кэшбэк</span></div>
-            <div class="tier-item"><span>Более 15 друзей</span><span class="tier-badge">20% кэшбэк</span></div>
+            <div class="tier-item"><span>За каждого друга (от 500 ₽)</span><span class="tier-badge" style="background:rgba(16,185,129,0.16);color:#10b981;">+50 Корсов сразу</span></div>
+            <div class="tier-item"><span>1 – 4 друга</span><span class="tier-badge">2% кэшбэк</span></div>
+            <div class="tier-item"><span>5 – 10 друзей</span><span class="tier-badge">3% кэшбэк</span></div>
+            <div class="tier-item"><span>Более 10 друзей</span><span class="tier-badge">5% кэшбэк</span></div>
           </div>
         </div>
       </div>
@@ -1928,7 +1928,7 @@ body.modal-open { overflow: hidden !important; }
 
  <div style="background: #161822; border: 1px solid #262938; border-radius: 14px; padding: 20px; margin-bottom: 20px;">
    <h4 style="color: #fff; margin-bottom: 6px;">🤝 Ваша реферальная ссылка и синхронизация</h4>
-     <p style="color: #9ca3af; font-size: 13px; margin-bottom: 12px;">Приглашайте друзей по ссылке: друг получит <strong>-10%</strong> на первый заказ, а вы — до <strong>20% кэшбэка Корсами</strong> с его покупок!</p>
+     <p style="color: #9ca3af; font-size: 13px; margin-bottom: 12px;">Приглашайте друзей по ссылке: друг получит <strong>-10%</strong> на первый заказ, а вы — <strong>+50 Корсов</strong> сразу и до <strong>5% кэшбэка</strong> с его покупок!</p>
      <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;">
        <input type="text" id="profRefLinkInput" readonly value="..." style="flex: 1; min-width: 220px; padding: 10px 12px; background: #11131a; border: 1px solid #262938; border-radius: 8px; color: #f58220; font-size: 13px; font-weight: 600;">
        <button type="button" onclick="copyKorsakRefLink()" style="padding: 10px 16px; background: #f58220; color: #111; border: none; border-radius: 8px; font-weight: 800; font-size: 13px; cursor: pointer;">📋 Реф. ссылка</button>
@@ -2332,7 +2332,7 @@ const DOCS = {
       <ul style="padding-left: 18px; margin-bottom: 18px; line-height: 1.6;">
         <li><strong>Накопительная скидка:</strong> от 1 000 ₽ — <strong>5%</strong> («Следопыт»), от 3 000 ₽ — <strong>10%</strong> («Охотник»), от 10 000 ₽ — <strong>15%</strong> («Корсак»). Действует бессрочно без ограничений на новинки.</li>
         <li><strong>Бонус новичку:</strong> приглашённый друг получает <strong>скидку 10%</strong> на первый заказ по купону.</li>
-        <li><strong>Кэшбэк за друзей:</strong> после выкупа другом от 500 ₽ вы получаете от <strong>5% до 20%</strong> бонусными рублями (1 бонус = 1 ₽, оплата до 100% следующих заказов).</li>
+        <li><strong>Бонус и кэшбэк за друзей:</strong> после выкупа другом от 500 ₽ вы получаете <strong>+50 Корсов</strong> сразу и постоянный кэшбэк от <strong>2% до 5%</strong> с его покупок (1 Корс = 1 ₽).</li>
         <li><strong>Антифрод:</strong> при нарушении другом правил оферты или получении бана он исключается из счётчика, а бонусы за него аннулируются.</li>
       </ul>
 
@@ -2391,33 +2391,26 @@ const DOCS = {
         <p><strong>3.2.</strong> Приглашенный Реферал при оформлении своего первого заказа с указанием никнейма/идентификатора Реферера получает разовую приветственную скидку в размере 10 % от стоимости первой покупки (приветственная скидка не суммируется с иными скидками).</p>
         <p><strong>3.3.</strong> Размер реферального вознаграждения Реферера зависит от количества квалифицированных (засчитанных) Рефералов и рассчитывается по следующей шкале:</p>
         <table style="width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 12px;">
-          <thead>
-            <tr style="background: #1e2230; color: #fff;">
-              <th style="border: 1px solid #2e3346; padding: 8px; text-align: left;">Количество засчитанных друзей</th>
-              <th style="border: 1px solid #2e3346; padding: 8px; text-align: left;">Процент начисления с покупок друга</th>
-              <th style="border: 1px solid #2e3346; padding: 8px; text-align: left;">Формат начисления</th>
-            </tr>
-          </thead>
           <tbody>
             <tr>
-              <td style="border: 1px solid #2e3346; padding: 8px;">от 1 до 3 человек</td>
+              <td style="border: 1px solid #2e3346; padding: 8px;">За каждого друга (порог 500 ₽)</td>
+              <td style="border: 1px solid #2e3346; padding: 8px; color: #10b981; font-weight: 700;">+50 Корсов</td>
+              <td style="border: 1px solid #2e3346; padding: 8px;">Единоразово при квалификации</td>
+            </tr>
+            <tr>
+              <td style="border: 1px solid #2e3346; padding: 8px;">от 1 до 4 человек</td>
+              <td style="border: 1px solid #2e3346; padding: 8px; color: #f58220; font-weight: 700;">2 %</td>
+              <td style="border: 1px solid #2e3346; padding: 8px;">Корсы на баланс с покупок друга</td>
+            </tr>
+            <tr>
+              <td style="border: 1px solid #2e3346; padding: 8px;">от 5 до 10 человек</td>
+              <td style="border: 1px solid #2e3346; padding: 8px; color: #f58220; font-weight: 700;">3 %</td>
+              <td style="border: 1px solid #2e3346; padding: 8px;">Корсы на баланс с покупок друга</td>
+            </tr>
+            <tr>
+              <td style="border: 1px solid #2e3346; padding: 8px;">более 10 человек (от 11 и выше)</td>
               <td style="border: 1px solid #2e3346; padding: 8px; color: #f58220; font-weight: 700;">5 %</td>
-              <td style="border: 1px solid #2e3346; padding: 8px;">Бонусные рубли на баланс</td>
-            </tr>
-            <tr>
-              <td style="border: 1px solid #2e3346; padding: 8px;">от 4 до 8 человек</td>
-              <td style="border: 1px solid #2e3346; padding: 8px; color: #f58220; font-weight: 700;">10 %</td>
-              <td style="border: 1px solid #2e3346; padding: 8px;">Бонусные рубли на баланс</td>
-            </tr>
-            <tr>
-              <td style="border: 1px solid #2e3346; padding: 8px;">от 9 до 15 человек</td>
-              <td style="border: 1px solid #2e3346; padding: 8px; color: #f58220; font-weight: 700;">15 %</td>
-              <td style="border: 1px solid #2e3346; padding: 8px;">Бонусные рубли на баланс</td>
-            </tr>
-            <tr>
-              <td style="border: 1px solid #2e3346; padding: 8px;">более 15 человек (от 16 и выше)</td>
-              <td style="border: 1px solid #2e3346; padding: 8px; color: #f58220; font-weight: 700;">20 %</td>
-              <td style="border: 1px solid #2e3346; padding: 8px;">Бонусные рубли на баланс</td>
+              <td style="border: 1px solid #2e3346; padding: 8px;">Корсы на баланс с покупок друга</td>
             </tr>
           </tbody>
         </table>
@@ -2858,10 +2851,9 @@ async function renderCloudProfile() {
     tierName = 'Новичок (бонус друга)';
   }
 
-  let refRate = 5;
-  if (refs > 15) refRate = 20;
-  else if (refs >= 9) refRate = 15;
-  else if (refs >= 4) refRate = 10;
+  let refRate = 2;
+if (refs > 10) refRate = 5;
+else if (refs >= 5) refRate = 3;
 
   if (loginCard) loginCard.style.display = 'none';
   if (dash) dash.style.display = 'block';
@@ -4380,15 +4372,15 @@ async function rewardSiteReferrer(refId, paidAmount, isFirstQualify) {
     if (!Array.isArray(rows) || !rows[0]) return;
     const refUser = rows[0];
     const nextRefs = Number(refUser.refs || 0) + (isFirstQualify ? 1 : 0);
-    let rate = 5;
-    if (nextRefs > 15) rate = 20;
-    else if (nextRefs >= 9) rate = 15;
-    else if (nextRefs >= 4) rate = 10;
-    const rewardCoins = Math.max(1, Math.round(paidAmount * rate / 100));
+    let rate = 2;
+    if (nextRefs > 10) rate = 5;
+    else if (nextRefs >= 5) rate = 3;
+    const pctCoins = Math.max(1, Math.round(paidAmount * rate / 100));
+    const flatBonus = isFirstQualify ? 50 : 0;
     await fetch(SUPABASE_URL + '/rest/v1/profiles?id=eq.' + encodeURIComponent(refId), {
       method: 'PATCH',
       headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json', 'Prefer': 'return=minimal' },
-      body: JSON.stringify({ bonus: Number(refUser.bonus || 0) + rewardCoins, refs: nextRefs })
+      body: JSON.stringify({ bonus: Number(refUser.bonus || 0) + pctCoins + flatBonus, refs: nextRefs })
     });
   } catch (e) {}
 }
@@ -6146,15 +6138,15 @@ const FAQ_BASE_ITEMS = [
   },
   {
     id: 'b16', category: 'cases_bonus',
-    q: 'Какой бонус получает приглашённый друг и когда реферер начинает получать кэшбэк?',
-    a: 'Приглашённый друг при регистрации по вашей реферальной ссылке получает разовую скидку 10% на первый заказ. Как только сумма выкупленных заказов друга достигнет 500 ₽, вы начинаете получать кэшбэк Корсами с каждой его покупки без задержек.',
-    tags: 'рефералка друг пригласить 10 500 рублей кэшбэк условие'
+    q: 'Какой бонус получает приглашённый друг и что получает реферер?',
+    a: 'Приглашённый друг при регистрации по вашей реферальной ссылке получает разовую скидку 10% на первый заказ. Как только сумма выкупленных заказов друга достигнет 500 ₽, вы сразу получаете +50 Корсов на баланс и начинаете получать кэшбэк от 2% до 5% с каждой его покупки.',
+    tags: 'рефералка друг пригласить 10 50 500 рублей кэшбэк условие'
   },
   {
     id: 'b17', category: 'cases_bonus',
-    q: 'Сколько друзей нужно пригласить, чтобы выйти на максимальный реферальный кэшбэк в 20%?',
-    a: 'Размер кэшбэка зависит от числа друзей, преодолевших порог выкупа в 500 ₽: 1–3 друга дают 5%, 4–8 друзей — 10%, 9–15 друзей — 15%, а при 16 и более приглашённых друзьях (более 15 человек) открывается максимальный кэшбэк 20%.',
-    tags: 'максимальный кэшбэк 20 сколько друзей 15 16 пригласить'
+    q: 'Как зависит процент реферального кэшбэка от числа приглашённых друзей?',
+    a: 'За каждого друга, преодолевшего порог выкупа 500 ₽, вы сразу получаете +50 Корсов, а процент с его заказов растёт по шкале: 1–4 друга дают 2%, 5–10 друзей — 3%, а при 11 и более приглашённых друзьях (более 10 человек) открывается максимальный кэшбэк 5%.',
+    tags: 'максимальный кэшбэк 5 сколько друзей 10 11 пригласить'
   },
   {
     id: 'b18', category: 'cases_bonus',
