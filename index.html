@@ -1035,6 +1035,35 @@ body.modal-open { overflow: hidden !important; }
     transform: translateY(-1px);
     filter: brightness(1.08);
   }
+  .gd-mode-switcher {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    background: #0b0d12;
+    border: 1px solid #262938;
+    border-radius: 12px;
+    padding: 6px;
+  }
+  .gd-mode-btn {
+    padding: 10px 12px;
+    border-radius: 9px;
+    border: 1.5px solid transparent;
+    background: transparent;
+    color: #9ca3af;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.18s ease;
+  }
+  .gd-mode-btn.active-online {
+    background: rgba(245, 130, 32, 0.14);
+    border-color: #f58220;
+    color: #fff;
+  }
+  .gd-mode-btn.active-offline {
+    background: rgba(56, 189, 248, 0.14);
+    border-color: #38bdf8;
+    color: #fff;
+  }
 </style>
 </head>
 <body>
@@ -5123,8 +5152,10 @@ function showGameDetailMedia(type, src, poster, activeThumbEl) {
 }
 
 async function openGameDetailModal(gameId, customGameObj) {
-  const isOfflineMode = Boolean(customGameObj);
-  const g = customGameObj || ((typeof GAMES !== 'undefined') ? GAMES.find(function(x) { return x.id === gameId; }) : null);
+  const initialOffline = Boolean(customGameObj);
+  const onlineObj = (typeof GAMES !== 'undefined') ? GAMES.find(function(x) { return x.id === gameId; }) : null;
+  const offlineObj = (typeof OFFLINE_GAMES !== 'undefined') ? OFFLINE_GAMES.find(function(x) { return x.id === gameId; }) : null;
+  const g = customGameObj || onlineObj || offlineObj;
   if (!g) return;
 
   const modal = document.getElementById('korsakGameDetailModal');
@@ -5145,13 +5176,31 @@ async function openGameDetailModal(gameId, customGameObj) {
   if (u && u.referred_by && spent === 0) userDisc = Math.max(userDisc, 10);
   if (u) userDisc = Math.max(userDisc, Number(u.promo_discount || 0));
 
-  const effPrice = (!customGameObj && typeof getEffectiveGamePrice === 'function') ? getEffectiveGamePrice(g) : g.price;
-  const isDailyPromo = effPrice < g.price;
-  const finalUserPrice = isDailyPromo ? effPrice : Math.round(effPrice * (100 - userDisc) / 100);
   const coverUrl = g.img ? g.img : (STEAM_CDN + g.appid + '/header.jpg');
   const steamHref = (g.url && g.url.includes('/app/')) ? g.url : ('https:/' + '/store.' + 'steam' + 'powered' + '.com' + '/app/' + g.appid + '/');
-  const modalCartKey = (isOfflineMode ? 'offline:' : 'steam:') + g.id;
-  const inCart = (typeof korsakCartIds !== 'undefined') && korsakCartIds.includes(modalCartKey);
+
+  function calcEditionPrice(obj, isOff) {
+    if (!obj) return 0;
+    const eff = (!isOff && typeof getEffectiveGamePrice === 'function') ? getEffectiveGamePrice(obj) : obj.price;
+    return (eff < obj.price) ? eff : Math.round(eff * (100 - userDisc) / 100);
+  }
+
+  const hasBothModes = Boolean(onlineObj && offlineObj);
+  const onFinalPrice = calcEditionPrice(onlineObj, false);
+  const offFinalPrice = calcEditionPrice(offlineObj, true);
+
+  const switcherHtml = hasBothModes
+    ? '<div class="gd-mode-switcher">' +
+        '<button type="button" id="gdModeBtnOnline" class="gd-mode-btn" onclick="switchGameDetailEdition(false)">' +
+          '<div style="font-size:12px;font-weight:800;color:#f58220;">♾️ Бессрочно (Онлайн)</div>' +
+          '<div style="font-size:11px;color:#9ca3af;margin-top:2px;">1 аккаунт = 1 игрок · <strong style="color:#fff;">' + onFinalPrice + ' ₽</strong></div>' +
+        '</button>' +
+        '<button type="button" id="gdModeBtnOffline" class="gd-mode-btn" onclick="switchGameDetailEdition(true)">' +
+          '<div style="font-size:12px;font-weight:800;color:#38bdf8;">🔌 Офлайн-аккаунт</div>' +
+          '<div style="font-size:11px;color:#9ca3af;margin-top:2px;">Автономно · Гарантия 30 дн. · <strong style="color:#fff;">' + offFinalPrice + ' ₽</strong></div>' +
+        '</button>' +
+      '</div>'
+    : '';
 
   body.innerHTML =
     '<div style="padding: 16px 18px; display: grid; gap: 14px;">' +
@@ -5166,7 +5215,6 @@ async function openGameDetailModal(gameId, customGameObj) {
           '</div>' +
         '</div>' +
 
-        '<!-- Правая колонка: Обложка, описание из Steam, дата, студия и жанры -->' +
         '<div style="display: flex; flex-direction: column; gap: 12px; background: #11131a; border: 1px solid #262938; border-radius: 12px; padding: 14px;">' +
           '<img src="' + coverUrl + '" alt="' + g.title + '" style="width: 100%; aspect-ratio: 460 / 215; object-fit: cover; border-radius: 8px; display: block;">' +
           '<p id="gdSteamAboutText" style="font-size: 13px; color: #e5e7eb; line-height: 1.5; margin: 0;">Загружаю официальное описание из Steam...</p>' +
@@ -5182,34 +5230,53 @@ async function openGameDetailModal(gameId, customGameObj) {
         '</div>' +
       '</div>' +
 
-      '<!-- Плашка покупки в стиле Steam -->' +
-      '<div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; background: linear-gradient(90deg, #181c28 0%, #131620 100%); border: 1px solid #2e3346; border-radius: 12px; padding: 14px 18px;">' +
-        '<div>' +
-          '<div style="font-size: 15px; font-weight: 800; color: #fff;">' + (isOfflineMode ? 'Купить ОФЛАЙН-доступ к ' : 'Купить доступ к ') + g.title + (g.dlc ? ' <span style="color:#f58220;font-size:12px;">(' + g.dlc + ')</span>' : '') + '</div>' +
-          '<div style="font-size: 12px; color: #9ca3af; margin-top: 2px;">' + (isOfflineMode ? 'Автономный режим Steam · Гарантия 30 дней после покупки' : 'Бессрочная аренда · Вход по QR Steam Guard') + ' · В Steam: <span style="text-decoration: line-through;">' + g.steamPrice + ' ₽</span></div>' +
-        '</div>' +
-        '<div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">' +
-          '<div style="background: #0b0d12; border: 1px solid #262938; padding: 6px 12px; border-radius: 8px; display: flex; align-items: baseline; gap: 8px;">' +
-            (finalUserPrice < g.price ? '<span style="font-size: 12px; color: #6b7280; text-decoration: line-through;">' + g.price + ' ₽</span>' : '') +
-            '<span style="font-size: 20px; font-weight: 800; color: #10b981;">' + finalUserPrice + ' ₽</span>' +
-          '</div>' +
-          '<a href="' + steamHref + '" target="_blank" rel="noopener" class="btn btn-outline" style="padding: 9px 12px; font-size: 13px;">Steam ↗</a>' +
-          '<button type="button" onclick="toggleKorsakCartItem(\'' + modalCartKey + '\'); this.textContent = korsakCartIds.includes(\'' + modalCartKey + '\') ? \'✓ В корзине\' : \'🛒 В корзину\';" class="btn btn-outline" style="padding: 9px 14px; font-size: 13px;">' + (inCart ? '✓ В корзине' : '🛒 В корзину') + '</button>' +
-          '<button type="button" onclick="closeGameDetailModal(); ' + (isOfflineMode ? 'handleOfflineBuyClick(' : 'handleCatalogBuyClick(') + g.id + ');" class="btn btn-primary" style="padding: 9px 18px; font-size: 14px;">⚡ Купить</button>' +
-        '</div>' +
-      '</div>' +
+      switcherHtml +
 
-      '<!-- Свёрнутые условия использования снизу -->' +
+      '<div id="gdPurchaseBar" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; background: linear-gradient(90deg, #181c28 0%, #131620 100%); border: 1px solid #2e3346; border-radius: 12px; padding: 14px 18px;"></div>' +
+
       '<details style="background: #0f1118; border: 1px solid #262938; border-radius: 10px; padding: 10px 14px; cursor: pointer;">' +
         '<summary style="font-size: 12px; font-weight: 700; color: #9ca3af; user-select: none;">📋 Условия использования и правила аренды Korsak (нажмите, чтобы раскрыть)</summary>' +
         '<div style="margin-top: 8px; padding-top: 8px; border-top: 1px solid #222634; font-size: 12px; color: #9ca3af; line-height: 1.55;">' +
-          '• <strong>Формат:</strong> 1 аккаунт = 1 активный игрок, бессрочный доступ, онлайн и облачные сохранения Steam Cloud.<br>' +
+          '• <strong>Бессрочная аренда:</strong> 1 аккаунт = 1 активный игрок, онлайн и облачные сохранения Steam Cloud.<br>' +
+          '• <strong>Офлайн-доступ:</strong> автономный режим Steam для одиночных игр, гарантия на вход 30 дней.<br>' +
           '• <strong>Запреты:</strong> нельзя менять пароль, почту, ник, регион, привязывать карты, пользоваться торговой площадкой, передавать доступ третьим лицам и запускать читы / SAM.<br>' +
-          '• <strong>Гарантия:</strong> повторный вход по QR при переустановке ОС — бесплатно. Полный текст в <a href="#docs" onclick="closeGameDetailModal(); openModal(\'offer\'); return false;" style="color:#f58220;text-decoration:underline;">Оферте</a>.' +
+          '• Полный текст правил в <a href="#docs" onclick="closeGameDetailModal(); openModal(\'offer\'); return false;" style="color:#f58220;text-decoration:underline;">Оферте</a>.' +
         '</div>' +
       '</details>' +
     '</div>';
 
+  window.switchGameDetailEdition = function(isOff) {
+    const activeObj = isOff ? (offlineObj || onlineObj) : (onlineObj || offlineObj);
+    const actuallyOff = Boolean(isOff && offlineObj) || (!onlineObj && Boolean(offlineObj));
+    const finalPrice = calcEditionPrice(activeObj, actuallyOff);
+    const cartKey = (actuallyOff ? 'offline:' : 'steam:') + activeObj.id;
+    const inCart = (typeof korsakCartIds !== 'undefined') && korsakCartIds.includes(cartKey);
+
+    const bOn = document.getElementById('gdModeBtnOnline');
+    const bOff = document.getElementById('gdModeBtnOffline');
+    if (bOn) bOn.className = 'gd-mode-btn' + (!actuallyOff ? ' active-online' : '');
+    if (bOff) bOff.className = 'gd-mode-btn' + (actuallyOff ? ' active-offline' : '');
+
+    const bar = document.getElementById('gdPurchaseBar');
+    if (!bar) return;
+    bar.style.borderColor = actuallyOff ? 'rgba(56, 189, 248, 0.45)' : 'rgba(245, 130, 32, 0.45)';
+    bar.innerHTML =
+      '<div>' +
+        '<div style="font-size: 15px; font-weight: 800; color: #fff;">' + (actuallyOff ? 'Купить ОФЛАЙН-доступ к ' : 'Купить бессрочный доступ к ') + activeObj.title + (activeObj.dlc ? ' <span style="color:#f58220;font-size:12px;">(' + activeObj.dlc + ')</span>' : '') + '</div>' +
+        '<div style="font-size: 12px; color: #9ca3af; margin-top: 2px;">' + (actuallyOff ? 'Автономный режим Steam · Гарантия 30 дней после покупки' : 'Бессрочная аренда · Вход по QR Steam Guard') + ' · В Steam: <span style="text-decoration: line-through;">' + activeObj.steamPrice + ' ₽</span></div>' +
+      '</div>' +
+      '<div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">' +
+        '<div style="background: #0b0d12; border: 1px solid #262938; padding: 6px 12px; border-radius: 8px; display: flex; align-items: baseline; gap: 8px;">' +
+          (finalPrice < activeObj.price ? '<span style="font-size: 12px; color: #6b7280; text-decoration: line-through;">' + activeObj.price + ' ₽</span>' : '') +
+          '<span style="font-size: 20px; font-weight: 800; color: #10b981;">' + finalPrice + ' ₽</span>' +
+        '</div>' +
+        '<a href="' + steamHref + '" target="_blank" rel="noopener" class="btn btn-outline" style="padding: 9px 12px; font-size: 13px;">Steam ↗</a>' +
+        '<button type="button" onclick="toggleKorsakCartItem(\'' + cartKey + '\'); this.textContent = korsakCartIds.includes(\'' + cartKey + '\') ? \'✓ В корзине\' : \'🛒 В корзину\';" class="btn btn-outline" style="padding: 9px 14px; font-size: 13px;">' + (inCart ? '✓ В корзине' : '🛒 В корзину') + '</button>' +
+        '<button type="button" onclick="closeGameDetailModal(); ' + (actuallyOff ? 'handleOfflineBuyClick(' : 'handleCatalogBuyClick(') + activeObj.id + ');" class="btn" style="padding: 9px 18px; font-size: 14px; font-weight: 800; background: ' + (actuallyOff ? '#38bdf8' : '#f58220') + '; color: #111;">⚡ Купить</button>' +
+      '</div>';
+  };
+
+  window.switchGameDetailEdition(initialOffline);
   modal.classList.add('open');
   loadSteamMediaForModal(g, coverUrl);
 }
