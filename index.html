@@ -1879,9 +1879,14 @@ body.modal-open { overflow: hidden !important; }
         <button onclick="logoutKorsakUser()" style="padding: 8px 16px; background: #262938; color: #9ca3af; border: 1px solid #374151; border-radius: 8px; cursor: pointer; font-size: 13px;">Выйти из аккаунта</button>
       </div>
 
-      <div style="display: flex; gap: 8px; margin-bottom: 18px; background: #11131a; padding: 6px; border-radius: 12px; border: 1px solid #262938;">
-        <button type="button" id="profSubTabBtnOverview" onclick="switchProfileSubTab('overview')" style="flex: 1; padding: 10px 14px; background: #f58220; color: #111; border: none; border-radius: 9px; font-weight: 800; font-size: 13px; cursor: pointer;">👤 Обзор профиля</button>
-        <button type="button" id="profSubTabBtnAchievements" onclick="switchProfileSubTab('achievements')" style="flex: 1; padding: 10px 14px; background: transparent; color: #9ca3af; border: none; border-radius: 9px; font-weight: 800; font-size: 13px; cursor: pointer;">🎖 Достижения <span id="profAchTabCounter">(0/24)</span></button>
+      <div style="display: flex; gap: 8px; margin-bottom: 18px; background: #11131a; padding: 6px; border-radius: 12px; border: 1px solid #262938; flex-wrap: wrap;">
+        <button type="button" id="profSubTabBtnOverview" onclick="switchProfileSubTab('overview')" style="flex: 1; min-width: 120px; padding: 10px 12px; background: #f58220; color: #111; border: none; border-radius: 9px; font-weight: 800; font-size: 13px; cursor: pointer;">👤 Обзор профиля</button>
+        <button type="button" id="profSubTabBtnSeason" onclick="switchProfileSubTab('season')" style="flex: 1; min-width: 135px; padding: 10px 12px; background: transparent; color: #9ca3af; border: none; border-radius: 9px; font-weight: 800; font-size: 13px; cursor: pointer;">⚡ Сезонный пропуск <span id="profSeasonLvlBadge" style="color:#38bdf8;">(Ур. 0)</span></button>
+        <button type="button" id="profSubTabBtnAchievements" onclick="switchProfileSubTab('achievements')" style="flex: 1; min-width: 125px; padding: 10px 12px; background: transparent; color: #9ca3af; border: none; border-radius: 9px; font-weight: 800; font-size: 13px; cursor: pointer;">🎖 Достижения <span id="profAchTabCounter">(0/24)</span></button>
+      </div>
+
+      <div id="profSubPaneSeason" style="display: none; background: linear-gradient(155deg, #171a26 0%, #11131a 100%); border: 1.5px solid rgba(56, 189, 248, 0.45); border-radius: 16px; padding: 22px;">
+        <div id="korsakSeasonPassContent"></div>
       </div>
 
       <div id="profSubPaneAchievements" style="display: none; background: #161822; border: 1px solid #262938; border-radius: 16px; padding: 24px 22px;">
@@ -6690,15 +6695,26 @@ let _achExtraStats = { casesCnt: 0, hasRare: false, hasEpic: false, hasGold: fal
 
 function switchProfileSubTab(tab) {
   const isAch = tab === 'achievements';
+  const isSea = tab === 'season';
+  const isOv = !isAch && !isSea;
+
   const btnOv = document.getElementById('profSubTabBtnOverview');
+  const btnSe = document.getElementById('profSubTabBtnSeason');
   const btnAc = document.getElementById('profSubTabBtnAchievements');
   const paneOv = document.getElementById('profSubPaneOverview');
+  const paneSe = document.getElementById('profSubPaneSeason');
   const paneAc = document.getElementById('profSubPaneAchievements');
-  if (btnOv) { btnOv.style.background = !isAch ? '#f58220' : 'transparent'; btnOv.style.color = !isAch ? '#111' : '#9ca3af'; }
+
+  if (btnOv) { btnOv.style.background = isOv ? '#f58220' : 'transparent'; btnOv.style.color = isOv ? '#111' : '#9ca3af'; }
+  if (btnSe) { btnSe.style.background = isSea ? '#38bdf8' : 'transparent'; btnSe.style.color = isSea ? '#111' : '#9ca3af'; }
   if (btnAc) { btnAc.style.background = isAch ? '#f58220' : 'transparent'; btnAc.style.color = isAch ? '#111' : '#9ca3af'; }
-  if (paneOv) paneOv.style.display = isAch ? 'none' : 'block';
+
+  if (paneOv) paneOv.style.display = isOv ? 'block' : 'none';
+  if (paneSe) paneSe.style.display = isSea ? 'block' : 'none';
   if (paneAc) paneAc.style.display = isAch ? 'block' : 'none';
+
   if (isAch) renderAchievementsPanel();
+  if (isSea && typeof renderSeasonPassPanel === 'function') renderSeasonPassPanel();
 }
 
 function playAchievementEpicSound() {
@@ -7806,6 +7822,206 @@ async function claimDailySecretFoxLoot(gameId, btnEl) {
     alert('Не удалось проверить клад: ' + e.message);
   }
 }
+
+// ==================== БОЕВОЙ ПРОПУСК KORSAK (SEASON PASS · 10 УРОВНЕЙ) ====================
+const KORSAK_SEASON_LEVELS = [
+  { lvl: 1,  xp: 100,  icon: '🪙', title: '+5 Корсов',            type: 'bonus',    val: 5 },
+  { lvl: 2,  xp: 250,  icon: '🎟', title: 'Купон -5%',            type: 'discount', val: 5 },
+  { lvl: 3,  xp: 450,  icon: '🪙', title: '+10 Корсов',           type: 'bonus',    val: 10 },
+  { lvl: 4,  xp: 700,  icon: '🎟', title: 'Купон -7%',            type: 'discount', val: 7 },
+  { lvl: 5,  xp: 1000, icon: '🪙', title: '+20 Корсов',           type: 'bonus',    val: 20 },
+  { lvl: 6,  xp: 1400, icon: '🎟', title: 'Купон -10%',           type: 'discount', val: 10 },
+  { lvl: 7,  xp: 1900, icon: '🪙', title: '+35 Корсов',           type: 'bonus',    val: 35 },
+  { lvl: 8,  xp: 2500, icon: '🎟', title: 'Купон -12%',           type: 'discount', val: 12 },
+  { lvl: 9,  xp: 3200, icon: '🪙', title: '+50 Корсов',           type: 'bonus',    val: 50 },
+  { lvl: 10, xp: 4000, icon: '👑', title: '+100 Корсов + Значок', type: 'leader',   val: 100 }
+];
+
+function getUtcSeasonInfo() {
+  const now = new Date();
+  const y = now.getUTCFullYear();
+  const m = now.getUTCMonth();
+  const key = y + '-' + String(m + 1).padStart(2, '0');
+  const names = [
+    'Январский рейд', 'Февральский натиск', 'Весенняя охота', 'Апрельский штурм',
+    'Майский трофей', 'Летний марафон', 'Июльская жара', 'Августовский сезон',
+    'Осенний рубеж', 'Октябрьский лут', 'Ноябрьский драйв', 'Зимняя охота'
+  ];
+  const nextMonthStart = new Date(Date.UTC(y, m + 1, 1, 0, 0, 0));
+  const daysLeft = Math.max(1, Math.ceil((nextMonthStart.getTime() - now.getTime()) / 86400000));
+  return { key: key, name: 'Сезон ' + (m + 1) + ' · ' + names[m], daysLeft: daysLeft };
+}
+
+async function addKorsakSeasonXp(xpToAdd) {
+  let u = null;
+  try { u = JSON.parse(localStorage.getItem('korsak_active_user') || 'null'); } catch (e) {}
+  if (!u || !u.id) return;
+  const sInfo = getUtcSeasonInfo();
+  try {
+    const res = await fetch(SUPABASE_URL + '/rest/v1/rpc/korsak_sync_season_xp', {
+      method: 'POST',
+      headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_profile_id: u.id, p_season_key: sInfo.key, p_add_xp: Math.max(0, Math.round(Number(xpToAdd || 0))) })
+    });
+    const data = await res.json();
+    if (res.ok && data && data.ok) {
+      u.season_key = data.season_key;
+      u.season_xp = Number(data.season_xp || 50);
+      u.season_claimed = Array.isArray(data.season_claimed) ? data.season_claimed : [];
+      localStorage.setItem('korsak_active_user', JSON.stringify(u));
+      updateSeasonHeaderBadge(u);
+      if (typeof renderSeasonPassPanel === 'function') renderSeasonPassPanel();
+    }
+  } catch (e) {}
+}
+
+function updateSeasonHeaderBadge(u) {
+  const badge = document.getElementById('profSeasonLvlBadge');
+  if (!badge || !u) return;
+  const sInfo = getUtcSeasonInfo();
+  const xp = (u.season_key === sInfo.key) ? Number(u.season_xp || 50) : 50;
+  let curLvl = 0;
+  KORSAK_SEASON_LEVELS.forEach(function(item) { if (xp >= item.xp) curLvl = item.lvl; });
+  badge.textContent = '(Ур. ' + curLvl + '/10)';
+}
+
+function renderSeasonPassPanel() {
+  const box = document.getElementById('korsakSeasonPassContent');
+  if (!box) return;
+  let u = null;
+  try { u = JSON.parse(localStorage.getItem('korsak_active_user') || 'null'); } catch (e) {}
+  if (!u) return;
+
+  const sInfo = getUtcSeasonInfo();
+  const xp = (u.season_key === sInfo.key) ? Number(u.season_xp || 50) : 50;
+  const claimed = (u.season_key === sInfo.key && Array.isArray(u.season_claimed)) ? u.season_claimed : [];
+
+  let curLvl = 0;
+  let nextTarget = KORSAK_SEASON_LEVELS[0];
+  for (let i = 0; i < KORSAK_SEASON_LEVELS.length; i++) {
+    if (xp >= KORSAK_SEASON_LEVELS[i].xp) {
+      curLvl = KORSAK_SEASON_LEVELS[i].lvl;
+      nextTarget = KORSAK_SEASON_LEVELS[i + 1] || KORSAK_SEASON_LEVELS[i];
+    }
+  }
+  const pct = Math.min(100, Math.round((xp / nextTarget.xp) * 100));
+
+  const cardsHtml = KORSAK_SEASON_LEVELS.map(function(st) {
+    const unlocked = xp >= st.xp;
+    const isClaimed = claimed.includes('lvl_' + st.lvl);
+    const canClaim = unlocked && !isClaimed;
+    const isFinal = st.lvl === 10;
+
+    let btnHtml = '';
+    if (isClaimed) {
+      btnHtml = '<div style="margin-top:8px;padding:6px;border-radius:7px;background:rgba(16,185,129,0.14);color:#10b981;font-size:11px;font-weight:800;">✅ Забрано</div>';
+    } else if (canClaim) {
+      btnHtml = '<button type="button" onclick="claimKorsakSeasonReward(' + st.lvl + ', this)" style="margin-top:8px;width:100%;padding:7px 8px;border:none;border-radius:7px;background:linear-gradient(90deg,#f58220,#fbbf24);color:#111;font-size:11px;font-weight:900;cursor:pointer;animation:korsakMedalPulse 1.7s infinite;">🎁 Забрать</button>';
+    } else {
+      btnHtml = '<div style="margin-top:8px;padding:6px;border-radius:7px;background:#161822;color:#6b7280;font-size:11px;font-weight:700;">🔒 ' + st.xp + ' XP</div>';
+    }
+
+    return '<div style="background:' + (isFinal ? 'linear-gradient(145deg,#261c12,#141722)' : '#0f1118') + ';border:1.5px solid ' + (canClaim ? '#f58220' : (isClaimed ? 'rgba(16,185,129,0.4)' : (isFinal ? 'rgba(251,191,36,0.45)' : '#262938'))) + ';border-radius:12px;padding:12px 10px;text-align:center;display:flex;flex-direction:column;justify-content:space-between;">' +
+      '<div>' +
+        '<div style="font-size:10px;font-weight:800;color:' + (isFinal ? '#fbbf24' : '#38bdf8') + ';text-transform:uppercase;">Уровень ' + st.lvl + '</div>' +
+        '<div style="font-size:26px;margin:6px 0;">' + st.icon + '</div>' +
+        '<div style="font-size:12px;font-weight:800;color:#fff;line-height:1.3;">' + st.title + '</div>' +
+      '</div>' +
+      btnHtml +
+    '</div>';
+  }).join('');
+
+  box.innerHTML =
+    '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:14px;">' +
+      '<div>' +
+        '<div style="display:inline-block;padding:3px 10px;background:rgba(56,189,248,0.16);border:1px solid rgba(56,189,248,0.4);color:#38bdf8;font-size:11px;font-weight:800;border-radius:999px;margin-bottom:6px;">⚡ БОЕВОЙ ПРОПУСК KORSAK</div>' +
+        '<h3 style="color:#fff;font-size:19px;margin:0;">' + sInfo.name + ' · Уровень ' + curLvl + ' / 10</h3>' +
+      '</div>' +
+      '<div style="background:#0c0d10;border:1px solid #262938;border-radius:10px;padding:8px 14px;text-align:right;">' +
+        '<div style="font-size:11px;color:#9ca3af;">До сброса сезона</div>' +
+        '<div style="font-size:14px;font-weight:800;color:#38bdf8;">⏳ ' + sInfo.daysLeft + ' дн. (03:00 МСК)</div>' +
+      '</div>' +
+    '</div>' +
+    '<div style="background:#0b0d12;border:1px solid #222634;border-radius:12px;padding:12px 14px;margin-bottom:16px;">' +
+      '<div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px;">' +
+        '<span style="color:#fff;font-weight:800;">Опыт сезона: <span style="color:#38bdf8;">' + xp.toLocaleString('ru-RU') + ' XP</span></span>' +
+        '<span style="color:#9ca3af;">' + (curLvl >= 10 ? '🏆 Максимальный уровень достигнут!' : ('Следующий уровень: ' + nextTarget.xp + ' XP')) + '</span>' +
+      '</div>' +
+      '<div style="width:100%;height:10px;background:#161822;border-radius:999px;overflow:hidden;">' +
+        '<div style="width:' + pct + '%;height:100%;background:linear-gradient(90deg,#38bdf8,#f58220);border-radius:999px;transition:width 0.4s ease;"></div>' +
+      '</div>' +
+      '<div style="font-size:11px;color:#9ca3af;margin-top:8px;line-height:1.45;">' +
+        'Как копить XP: <strong>1 ₽ покупки = 1 XP</strong> · Кейс = <strong>+50 XP</strong> · Отзыв = <strong>+100 XP</strong> · Лисичка дня = <strong>+25 XP</strong> · Друг (от 500 ₽) = <strong>+250 XP</strong>' +
+      '</div>' +
+    '</div>' +
+    '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:10px;">' + cardsHtml + '</div>';
+}
+
+async function claimKorsakSeasonReward(lvl, btnEl) {
+  let u = null;
+  try { u = JSON.parse(localStorage.getItem('korsak_active_user') || 'null'); } catch (e) {}
+  if (!u || !u.id) return;
+
+  if (btnEl) { btnEl.disabled = true; btnEl.textContent = 'Забираем...'; }
+  const sInfo = getUtcSeasonInfo();
+  try {
+    const res = await fetch(SUPABASE_URL + '/rest/v1/rpc/korsak_claim_season_reward', {
+      method: 'POST',
+      headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_profile_id: u.id, p_season_key: sInfo.key, p_level: lvl })
+    });
+    const data = await res.json();
+    if (!res.ok || !data || !data.ok) {
+      alert((data && data.msg) || 'Не удалось получить награду');
+      renderSeasonPassPanel();
+      return;
+    }
+    u.bonus = Number(data.bonus || u.bonus || 0);
+    u.promo_discount = Number(data.promo_discount || u.promo_discount || 0);
+    u.season_claimed = data.season_claimed || [];
+    if (data.is_season_leader) u.is_season_leader = true;
+    localStorage.setItem('korsak_active_user', JSON.stringify(u));
+
+    if (typeof playAchievementEpicSound === 'function') playAchievementEpicSound();
+    refreshBalanceWidgets();
+    renderCloudProfile();
+    renderSeasonPassPanel();
+  } catch (e) {
+    alert('Ошибка: ' + e.message);
+  }
+}
+
+const _prevProfSeason = renderCloudProfile;
+renderCloudProfile = async function() {
+  await _prevProfSeason();
+  let u = null;
+  try { u = JSON.parse(localStorage.getItem('korsak_active_user') || 'null'); } catch (e) {}
+  if (u) {
+    const sInfo = getUtcSeasonInfo();
+    if (u.season_key !== sInfo.key) await addKorsakSeasonXp(0);
+    else updateSeasonHeaderBadge(u);
+  }
+};
+
+const _prevRecPurchSeason = recordKorsakUserPurchase;
+recordKorsakUserPurchase = async function(profileId, title, accessType, rubPaid, fullPrice) {
+  await _prevRecPurchSeason(profileId, title, accessType, rubPaid, fullPrice);
+  const rub = Math.round(Number(rubPaid || 0));
+  if (rub > 0) await addKorsakSeasonXp(rub);
+};
+
+const _prevFoxClaimSeason = claimDailySecretFoxLoot;
+claimDailySecretFoxLoot = async function(gameId, btnEl) {
+  const beforeClaimed = Boolean(window._todayFoxLootClaimed);
+  await _prevFoxClaimSeason(gameId, btnEl);
+  if (!beforeClaimed && window._todayFoxLootClaimed) await addKorsakSeasonXp(25);
+};
+
+const _prevRevSeason = submitClientReview;
+submitClientReview = async function(e) {
+  await _prevRevSeason(e);
+  await addKorsakSeasonXp(100);
+};
 
 checkTodayFoxLootStatus();
 initFaqCenter();
