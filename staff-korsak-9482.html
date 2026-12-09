@@ -52,7 +52,8 @@
           </div>
         </div>
 
-        <div id="anKpiGrid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 18px;"></div>
+        <div id="anKpiGrid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 12px;"></div>
+        <div id="anFoxRadarBox" style="background: linear-gradient(90deg, #241911, #141824); border: 1px solid rgba(251, 191, 36, 0.45); border-radius: 12px; padding: 12px 14px; margin-bottom: 16px; font-size: 13px; color: #e5e7eb;"></div>
 
         <div style="background: #11131a; border: 1px solid #262938; border-radius: 12px; padding: 14px; margin-bottom: 16px;">
           <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;">
@@ -371,7 +372,25 @@ async function loadStaffAnalytics() {
 
     kpiBox.innerHTML =
       '<div style="background:#11131a;border:1px solid rgba(16,185,129,0.4);border-radius:12px;padding:12px;"><div style="font-size:11px;color:#9ca3af;">💰 Чистая выручка (₽)</div><div style="font-size:20px;font-weight:800;color:#10b981;margin-top:4px;">' + totalGross.toLocaleString('ru-RU') + ' ₽</div><div style="font-size:11px;color:#f58220;margin-top:2px;">+ списано бонусов: ' + totalBonusSpent.toLocaleString('ru-RU') + ' К</div></div>' +
-      '<div style="background:#11131a;border:1px solid #262938;border-radius:12px;padding:12px;"><div style="font-size:11px;color:#9ca3af;">Игры (Онлайн / Офлайн ₽)</div><div style="font-size:18px;font-weight:800;color:#f58220;margin-top:4px;">' + onlineSum.toLocaleString('ru-RU') + ' / ' + offlineSum.toLocaleString('ru-RU') + ' ₽</div></div>' +
+      '<div style="background:#11131a;border:1px solid #262938;border-radius:12px;padding:12px;"><div style="font-size:11px;color:#9ca3af;">Банк на счетах игроков</div><div style="font-size:17px;font-weight:800;color:#fff;margin-top:4px;">' + totalRubBank.toLocaleString('ru-RU') + ' ₽ · ' + totalFoxBank.toLocaleString('ru-RU') + ' К</div></div>';
+
+    const radarBox = document.getElementById('anFoxRadarBox');
+    if (radarBox) {
+      const utcKey = new Date().toISOString().slice(0, 10);
+      let h = 2166136261;
+      for (let i = 0; i < utcKey.length; i++) { h ^= utcKey.charCodeAt(i); h = Math.imul(h, 16777619); }
+      const uHash = Math.abs(h);
+      const gameIdx = (uHash % 187) + 1;
+      const spotNames = ['внутри спойлера «📋 Условия использования»', 'в правом углу тегов «Жанры»', 'в самом конце ленты скриншотов', 'в левом нижнем углу плашки «Купить»'];
+      const spotLbl = spotNames[uHash % 4];
+      const fRes = await fetch(SB_URL + '/rest/v1/store_stats?key=eq.fox_loot_' + utcKey + '&select=data', { headers: authHeaders() });
+      const fRows = fRes.ok ? await fRes.json() : [];
+      const claimedInfo = (Array.isArray(fRows) && fRows[0] && fRows[0].data) ? fRows[0].data : null;
+
+      radarBox.innerHTML = claimedInfo
+        ? '🦊 <strong>Пасхалка дня (' + utcKey + ' UTC):</strong> игра <strong>' + (claimedInfo.game_title || ('ID #' + gameIdx)) + '</strong> · <span style="color:#10b981;font-weight:800;">✅ Уже забрал: ' + claimedInfo.winner_name + ' (+' + (claimedInfo.reward || 10) + ' Корсов)</span>'
+        : '🦊 <strong>Пасхалка дня (' + utcKey + ' UTC):</strong> спрятана в карточке игры <strong>ID #' + gameIdx + '</strong> (тайник: <strong>' + spotLbl + '</strong>) · <span style="color:#fbbf24;font-weight:800;">🟢 Ещё не найдена!</span>';
+    }
       '<div style="background:#11131a;border:1px solid #262938;border-radius:12px;padding:12px;"><div style="font-size:11px;color:#9ca3af;">Кейсы рублями (' + cases.length + ' откр. / ' + casesSoldCnt + ' прод.)</div><div style="font-size:20px;font-weight:800;color:#38bdf8;margin-top:4px;">' + casesSum.toLocaleString('ru-RU') + ' ₽</div></div>' +
       '<div style="background:#11131a;border:1px solid #262938;border-radius:12px;padding:12px;"><div style="font-size:11px;color:#9ca3af;">Банк на счетах игроков</div><div style="font-size:17px;font-weight:800;color:#fff;margin-top:4px;">' + totalRubBank.toLocaleString('ru-RU') + ' ₽ · ' + totalFoxBank.toLocaleString('ru-RU') + ' К</div></div>';
 
