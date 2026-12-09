@@ -137,6 +137,20 @@
       </div>
       <div id="adminPromoCodesList" style="display: grid; gap: 8px;"></div>
     </div>
+
+    <div class="card" style="border: 1px solid rgba(56, 189, 248, 0.4);">
+      <h3 style="color: #38bdf8; font-size: 16px; margin-bottom: 10px;">📣 Массовая рассылка (Telegram-бот + Чат сайта)</h3>
+      <div style="display: grid; gap: 10px;">
+        <select id="broadcastTargetSelect">
+          <option value="all">🌐 Всем (Telegram-бот + Онлайн-чат сайта)</option>
+          <option value="tg">✈️ Только в Telegram-бота</option>
+          <option value="site">💬 Только в онлайн-чат на сайте</option>
+        </select>
+        <textarea id="broadcastMsgText" rows="3" placeholder="Текст рассылки (например: 🔥 В каталоге появилась новинка или свежий промокод...)" style="width: 100%; padding: 10px 12px; background: #11131a; border: 1px solid #262938; border-radius: 8px; color: #fff; font-size: 14px; font-family: inherit;"></textarea>
+        <button type="button" class="btn-main" style="background: #38bdf8; color: #111;" onclick="sendStaffBroadcast()">🚀 Запустить рассылку</button>
+        <div id="broadcastStatusMsg" style="font-size: 13px; color: #10b981;"></div>
+      </div>
+    </div>
     </div>
   </div>
 </div>
@@ -512,7 +526,33 @@ function renderUsersSvgChart(days) {
   '</div>';
 }
 
+async function sendStaffBroadcast() {
+  const target = document.getElementById('broadcastTargetSelect').value;
+  const txtEl = document.getElementById('broadcastMsgText');
+  const stEl = document.getElementById('broadcastStatusMsg');
+  const msg = (txtEl.value || '').trim();
+  if (!msg) return;
+  if (!confirm('Запустить массовую рассылку (' + target + ') для всех пользователей?')) return;
+
+  stEl.style.color = '#f58220';
+  stEl.textContent = 'Отправляем задачу боту...';
+  const res = await fetch(SB_URL + '/rest/v1/staff_broadcasts', {
+    method: 'POST',
+    headers: authHeaders({ 'Prefer': 'return=minimal' }),
+    body: JSON.stringify({ target: target, message_text: msg, status: 'pending' })
+  });
+  if (res.ok) {
+    txtEl.value = '';
+    stEl.style.color = '#10b981';
+    stEl.textContent = '✅ Рассылка поставлена в очередь! Бот на телефоне доставит её в течение 5–15 секунд и пришлёт отчёт в Telegram.';
+  } else {
+    stEl.style.color = '#ef4444';
+    stEl.textContent = '❌ Ошибка создания рассылки (проверь SQL-таблицу staff_broadcasts).';
+  }
+}
+
 initStaffApp();
+
 </script>
 </body>
 </html>
