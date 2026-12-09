@@ -3882,7 +3882,7 @@ async function buyAndOpenKorsakCase(caseId) {
     const openRes = await fetch(SUPABASE_URL + '/rest/v1/rpc/korsak_record_case_open', {
       method: 'POST',
       headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ p_profile_id: u.id, p_case_id: c.id, p_case_name: c.name, p_price: actualPrice, p_won: winner.label, p_rarity: winner.tier })
+      body: JSON.stringify({ p_profile_id: u.id, p_case_id: c.id, p_case_name: c.name, p_price: actualPrice, p_won: winner.label, p_rarity: winner.tier, p_rub_paid: useRub })
     });
     if (openRes.ok) openingId = await openRes.json();
     u.balance = walletData.balance;
@@ -7210,8 +7210,10 @@ submitClientReview = async function(e) {
 };
 
 // ==================== ИСТОРИЯ ПОКУПОК И ТАЙМЕР 30-ДНЕВНОЙ ГАРАНТИИ ====================
-async function recordKorsakUserPurchase(profileId, title, accessType, pricePaid) {
+async function recordKorsakUserPurchase(profileId, title, accessType, rubPaid, fullPrice) {
   if (!profileId || !title) return;
+  const rVal = Math.round(Number(rubPaid || 0));
+  const fVal = fullPrice !== undefined ? Math.round(Number(fullPrice || 0)) : rVal;
   try {
     await fetch(SUPABASE_URL + '/rest/v1/rpc/korsak_record_purchase', {
       method: 'POST',
@@ -7220,7 +7222,8 @@ async function recordKorsakUserPurchase(profileId, title, accessType, pricePaid)
         p_profile_id: profileId,
         p_title: title,
         p_type: accessType || 'online',
-        p_price: Math.round(Number(pricePaid || 0))
+        p_price: fVal,
+        p_rub_paid: rVal
       })
     });
   } catch (e) {}
