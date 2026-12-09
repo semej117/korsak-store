@@ -17,7 +17,7 @@
   try { if (typeof SUPABASE_URL !== 'undefined') SB_URL = SUPABASE_URL; } catch (e) {}
   var SB_KEY = 'sb_publishable_YkkIvEf7j7B8G1S0URLR_A_19g4sJom';
   try { SB_KEY = SUPABASE_KEY; } catch (e) {}
-  var TG_SUPPORT = '@Semej117';
+  var TG_SUPPORT = '@KorsakStoreBot';
   var POLL_OPEN = 3500;        // как часто спрашивать новые сообщения, пока чат открыт
   var POLL_IDLE = 45000;       // и пока закрыт (только если уже переписывались)
   var MAX_IMG_CHARS = 1900000; // лимит размера картинки (base64), совпадает с базой
