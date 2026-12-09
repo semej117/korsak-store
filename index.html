@@ -1736,8 +1736,11 @@ body.modal-open { overflow: hidden !important; }
         <input type="text" id="faqAiSearchInput" oninput="if (typeof runFaqAiSearch === 'function') runFaqAiSearch();" onkeydown="if(event.key==='Enter'){ event.preventDefault(); const askBox=document.getElementById('faqAskSupportCard'); if(askBox && askBox.style.display!=='none' && typeof submitNewQuestionToFaq==='function'){ submitNewQuestionToFaq(); } else if(typeof runFaqAiSearch==='function'){ runFaqAiSearch(); } }" placeholder="Какой вопрос вас интересует? (напр.: выкинет ли из игры, как работает офлайн, возврат...)" autocomplete="off" style="width: 100%; padding: 13px 40px 13px 42px; background: #0d0f15; border: 1px solid #2e3346; border-radius: 12px; color: #fff; font-size: 14px; outline: none;">
         <button type="button" id="faqAiClearBtn" onclick="document.getElementById('faqAiSearchInput').value=''; runFaqAiSearch();" style="display: none; position: absolute; right: 12px; background: #262938; color: #9ca3af; border: none; border-radius: 6px; width: 24px; height: 24px; cursor: pointer; font-size: 12px;">✕</button>
       </div>
-      <div id="faqAiAssistantHint" style="font-size: 12px; color: #9ca3af; margin-top: 10px; display: flex; align-items: center; gap: 6px;">
-        <span style="color: #10b981; font-weight: 800;">●</span> Ассистент готов: введите любой вопрос или выберите категорию ниже.
+      <div style="margin-top: 10px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
+        <div id="faqAiAssistantHint" style="font-size: 12px; color: #9ca3af; display: flex; align-items: center; gap: 6px;">
+          <span style="color: #10b981; font-weight: 800;">●</span> Ассистент готов: введите любой вопрос или выберите категорию ниже.
+        </div>
+        <button type="button" onclick="openFaqConfirmModal()" style="padding: 6px 12px; background: rgba(56, 189, 248, 0.14); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.4); border-radius: 8px; font-size: 12px; font-weight: 800; cursor: pointer; white-space: nowrap;">📩 Задать вопрос поддержке</button>
       </div>
     </div>
 
@@ -1962,6 +1965,24 @@ body.modal-open { overflow: hidden !important; }
     <span id="mobChatUnreadBadge" style="display:none;position:absolute;top:1px;right:14px;min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:#ef4444;color:#fff;font-size:10px;font-weight:800;align-items:center;justify-content:center;">1</span>
   </button>
 </nav>
+
+<div class="modal-backdrop" id="korsakFaqConfirmModal" onclick="if(event.target===this) closeFaqConfirmModal()">
+  <div class="modal-box" style="max-width: 460px; border: 1.5px solid rgba(56, 189, 248, 0.5);">
+    <div class="modal-header" style="background: #161822;">
+      <h3 style="color: #fff; font-size: 16px; font-weight: 800;">🤔 Проверка перед отправкой</h3>
+      <button class="modal-close" onclick="closeFaqConfirmModal()">✕</button>
+    </div>
+    <div class="modal-body" style="gap: 14px;">
+      <div style="font-size: 15px; font-weight: 800; color: #fff; line-height: 1.4;">Вы уверены, что в базе знаний выше не нашлось ответа на ваш вопрос?</div>
+      <p style="font-size: 13px; color: #9ca3af; line-height: 1.5; margin: 0;">Пожалуйста, убедитесь, что вы просмотрели подходящие карточки из списка выше — большинство ответов уже есть там. Если ваш случай уникальный, подтвердите отправку продавцу:</p>
+      <div id="faqConfirmQuestionPreview" style="background: #0f1118; border: 1px solid #262938; border-left: 3px solid #38bdf8; border-radius: 10px; padding: 10px 12px; font-size: 13px; color: #e5e7eb; font-style: italic;"></div>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+        <button type="button" onclick="closeFaqConfirmModal()" style="flex: 1; padding: 11px; background: #1e2230; color: #d1d5db; border: 1px solid #2e3346; border-radius: 10px; font-weight: 700; font-size: 13px; cursor: pointer;">Ещё поищу в FAQ</button>
+        <button type="button" id="faqConfirmSendBtn" disabled onclick="confirmAndSendFaqQuestion()" style="flex: 1.4; padding: 11px 14px; background: #262938; color: #6b7280; border: none; border-radius: 10px; font-weight: 800; font-size: 13px; cursor: not-allowed; transition: 0.2s;">⏳ Подождите 5 сек...</button>
+      </div>
+    </div>
+  </div>
+</div>
 
 <footer id="docs">
   <div class="container footer-inner">
@@ -7442,7 +7463,79 @@ function openKorsakBotLink(e) {
   window.open(url, '_blank', 'noopener');
 }
 
+let _faqConfirmTimer = null;
+
+function closeFaqConfirmModal() {
+  if (_faqConfirmTimer) {
+    clearInterval(_faqConfirmTimer);
+    _faqConfirmTimer = null;
+  }
+  const m = document.getElementById('korsakFaqConfirmModal');
+  if (m) m.classList.remove('open');
+}
+
+function openFaqConfirmModal() {
+  const inp = document.getElementById('faqAiSearchInput');
+  const qText = inp ? inp.value.trim() : '';
+
+  if (qText.length < 3) {
+    if (inp) {
+      inp.focus();
+      inp.style.borderColor = '#38bdf8';
+      setTimeout(function() { inp.style.borderColor = '#2e3346'; }, 1800);
+    }
+    const hint = document.getElementById('faqAiAssistantHint');
+    if (hint) {
+      hint.innerHTML = '<span style="color:#38bdf8;font-weight:800;">✍️</span> Сначала напишите суть вашего вопроса в поле выше (минимум 3 символа) — возможно, ассистент сразу покажет готовый ответ!';
+    }
+    return;
+  }
+
+  const prev = document.getElementById('faqConfirmQuestionPreview');
+  const sendBtn = document.getElementById('faqConfirmSendBtn');
+  const modal = document.getElementById('korsakFaqConfirmModal');
+  if (!modal || !sendBtn) return;
+
+  if (prev) prev.textContent = '«' + qText + '»';
+
+  let left = 5;
+  sendBtn.disabled = true;
+  sendBtn.style.background = '#262938';
+  sendBtn.style.color = '#6b7280';
+  sendBtn.style.cursor = 'not-allowed';
+  sendBtn.textContent = '⏳ Подождите ' + left + ' сек...';
+
+  if (_faqConfirmTimer) clearInterval(_faqConfirmTimer);
+  _faqConfirmTimer = setInterval(function() {
+    left--;
+    if (left > 0) {
+      sendBtn.textContent = '⏳ Подождите ' + left + ' сек...';
+    } else {
+      clearInterval(_faqConfirmTimer);
+      _faqConfirmTimer = null;
+      sendBtn.disabled = false;
+      sendBtn.style.background = '#38bdf8';
+      sendBtn.style.color = '#111';
+      sendBtn.style.cursor = 'pointer';
+      sendBtn.textContent = '✅ Да, отправить в поддержку';
+    }
+  }, 1000);
+
+  modal.classList.add('open');
+}
+
+async function confirmAndSendFaqQuestion() {
+  closeFaqConfirmModal();
+  await submitNewQuestionToFaq();
+  const hint = document.getElementById('faqAiAssistantHint');
+  const st = document.getElementById('faqSubmitStatus');
+  if (hint && st && st.textContent) {
+    hint.innerHTML = '<span style="color:#10b981;font-weight:800;">✅</span> ' + st.textContent;
+  }
+}
+
 initFaqCenter();
+
 </script>
 
 <script src="korsak-chat.js?v=3"></script>
