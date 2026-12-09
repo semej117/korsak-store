@@ -1974,7 +1974,7 @@ body.modal-open { overflow: hidden !important; }
     </div>
     <div class="modal-body" style="gap: 14px;">
       <div style="font-size: 15px; font-weight: 800; color: #fff; line-height: 1.4;">Вы уверены, что в базе знаний выше не нашлось ответа на ваш вопрос?</div>
-      <p style="font-size: 13px; color: #9ca3af; line-height: 1.5; margin: 0;">Пожалуйста, убедитесь, что вы просмотрели подходящие карточки из списка выше — большинство ответов уже есть там. Если ваш случай уникальный, подтвердите отправку продавцу:</p>
+      <p style="font-size: 13px; color: #9ca3af; line-height: 1.5; margin: 0;">Пожалуйста, убедитесь, что вы просмотрели подходящие карточки из списка ниже — большинство ответов уже есть там. Если ваш случай уникальный, подтвердите отправку продавцу:</p>
       <div id="faqConfirmQuestionPreview" style="background: #0f1118; border: 1px solid #262938; border-left: 3px solid #38bdf8; border-radius: 10px; padding: 10px 12px; font-size: 13px; color: #e5e7eb; font-style: italic;"></div>
       <div style="display: flex; gap: 8px; flex-wrap: wrap;">
         <button type="button" onclick="closeFaqConfirmModal()" style="flex: 1; padding: 11px; background: #1e2230; color: #d1d5db; border: 1px solid #2e3346; border-radius: 10px; font-weight: 700; font-size: 13px; cursor: pointer;">Ещё поищу в FAQ</button>
@@ -4255,7 +4255,7 @@ disc = Math.max(disc, Number(u.promo_discount || 0));
         const spendRes = await fetch(SUPABASE_URL + '/rest/v1/rpc/korsak_spend_wallet', {
           method: 'POST',
           headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ p_profile_id: u.id, p_amount: totalAmount, p_add_spent: totalAmount, p_clear_coupon: true, p_is_case: false, p_is_bundle: selectedCopies >= 3 })
+          body: JSON.stringify({ p_profile_id: u.id, p_amount: totalAmount, p_add_spent: useRub, p_clear_coupon: true, p_is_case: false, p_is_bundle: selectedCopies >= 3 })
         });
         if (!spendRes.ok) { alert('Недостаточно средств на балансе!'); return; }
         const wData = await spendRes.json();
@@ -4263,8 +4263,8 @@ disc = Math.max(disc, Number(u.promo_discount || 0));
         u.balance = wData.balance; u.bonus = wData.bonus; u.spent = newSpent; u.promo_discount = 0;
         localStorage.setItem('korsak_active_user', JSON.stringify(u));
         const purchaseLabel = selectedCopies > 1 ? (g.title + ' (Пак ×' + selectedCopies + ' шт.)') : g.title;
-        recordKorsakUserPurchase(u.id, purchaseLabel, 'online', totalAmount);
-        if (u.referred_by && newSpent >= 500) rewardSiteReferrer(u.referred_by, totalAmount, spent < 500);
+        recordKorsakUserPurchase(u.id, purchaseLabel, 'online', useRub);
+        if (u.referred_by && newSpent >= 500 && useRub > 0) rewardSiteReferrer(u.referred_by, useRub, spent < 500);
         refreshBalanceWidgets();
         if (typeof renderCloudProfile === 'function') renderCloudProfile();
         sendTextToKorsakChat('✅ Оплатил игру «' + purchaseLabel + '» [списано: ' + useFox + ' Корсов + ' + useRub + ' ₽] (ID профиля: ' + u.id + '). Жду инструкцию и сканирование QR!');
@@ -4910,18 +4910,17 @@ async function openKorsakCartModal() {
       const spendRes = await fetch(SUPABASE_URL + '/rest/v1/rpc/korsak_spend_wallet', {
         method: 'POST',
         headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ p_profile_id: u.id, p_amount: finalSum, p_add_spent: finalSum, p_clear_coupon: true, p_is_case: false, p_is_bundle: isBundle3 })
+        body: JSON.stringify({ p_profile_id: u.id, p_amount: finalSum, p_add_spent: useCartRub, p_clear_coupon: true, p_is_case: false, p_is_bundle: isBundle3 })
       });
       if (!spendRes.ok) { alert('Недостаточно средств на балансе!'); return; }
-    const wData = await spendRes.json();
-    const newSpent = wData.spent;
-    u.balance = wData.balance; u.bonus = wData.bonus; u.spent = newSpent; u.promo_discount = 0;
-    localStorage.setItem('korsak_active_user', JSON.stringify(u));
-    recordKorsakUserPurchase(u.id, g.title, 'offline', finalPrice);
+      const wData = await spendRes.json();
+      const newSpent = wData.spent;
+      u.balance = wData.balance; u.bonus = wData.bonus; u.spent = newSpent; u.promo_discount = 0;
+      localStorage.setItem('korsak_active_user', JSON.stringify(u));
       items.forEach(function(it) {
         recordKorsakUserPurchase(u.id, it.title, it.type === 'offline' ? 'offline' : 'online', it.price);
       });
-      if (u.referred_by && newSpent >= 500) rewardSiteReferrer(u.referred_by, finalSum, spent < 500);
+      if (u.referred_by && newSpent >= 500 && useCartRub > 0) rewardSiteReferrer(u.referred_by, useCartRub, spent < 500);
       korsakCartIds = [];
       saveKorsakCart();
       refreshBalanceWidgets();
@@ -5518,7 +5517,7 @@ async function handleOfflineBuyClick(offId) {
         const spendRes = await fetch(SUPABASE_URL + '/rest/v1/rpc/korsak_spend_wallet', {
           method: 'POST',
           headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ p_profile_id: u.id, p_amount: totalAmount, p_add_spent: totalAmount, p_clear_coupon: true, p_is_case: false, p_is_bundle: selectedOffCopies >= 3 })
+          body: JSON.stringify({ p_profile_id: u.id, p_amount: totalAmount, p_add_spent: useRub, p_clear_coupon: true, p_is_case: false, p_is_bundle: selectedOffCopies >= 3 })
         });
         if (!spendRes.ok) { alert('Недостаточно средств на балансе!'); return; }
         const wData = await spendRes.json();
@@ -5526,8 +5525,8 @@ async function handleOfflineBuyClick(offId) {
         u.balance = wData.balance; u.bonus = wData.bonus; u.spent = newSpent; u.promo_discount = 0;
         localStorage.setItem('korsak_active_user', JSON.stringify(u));
         const offLabel = selectedOffCopies > 1 ? (g.title + ' (×' + selectedOffCopies + ' шт.)') : g.title;
-        recordKorsakUserPurchase(u.id, offLabel, 'offline', totalAmount);
-        if (u.referred_by && newSpent >= 500) rewardSiteReferrer(u.referred_by, totalAmount, spent < 500);
+        recordKorsakUserPurchase(u.id, offLabel, 'offline', useRub);
+        if (u.referred_by && newSpent >= 500 && useRub > 0) rewardSiteReferrer(u.referred_by, useRub, spent < 500);
         refreshBalanceWidgets();
         if (typeof renderCloudProfile === 'function') renderCloudProfile();
         sendTextToKorsakChat('✅ Оплатил игру «' + offLabel + ' [ОФЛАЙН · гарантия 30 дней]» [списано: ' + useFox + ' Корсов + ' + useRub + ' ₽] (ID профиля: ' + u.id + '). Жду инструкцию и сканирование QR!');
