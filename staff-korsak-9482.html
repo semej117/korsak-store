@@ -343,31 +343,38 @@ async function loadStaffAnalytics() {
     const totalRubBank = PLAYERS.reduce(function(s, u) { return s + Number(u.balance || 0); }, 0);
     const totalFoxBank = PLAYERS.reduce(function(s, u) { return s + Number(u.bonus || 0); }, 0);
 
-    let onlineSum = 0, offlineSum = 0, casesSum = 0, casesSoldCnt = 0;
+    let onlineSum = 0, offlineSum = 0, casesSum = 0, totalBonusSpent = 0, casesSoldCnt = 0;
     const salesMap = {};
 
     (Array.isArray(purchases) ? purchases : []).forEach(function(p) {
-      const amt = Number(p.price_paid || 0);
-      if (p.access_type === 'offline') offlineSum += amt;
-      else onlineSum += amt;
+      const fullAmt = Number(p.price_paid || 0);
+      const rubAmt = p.rub_paid !== null && p.rub_paid !== undefined ? Number(p.rub_paid) : fullAmt;
+      const bonAmt = Math.max(0, fullAmt - rubAmt);
+      totalBonusSpent += bonAmt;
+      if (p.access_type === 'offline') offlineSum += rubAmt;
+      else onlineSum += rubAmt;
       const t = (p.item_title || 'Игра').trim();
       if (!salesMap[t]) salesMap[t] = { title: t, cnt: 0, sum: 0 };
       salesMap[t].cnt += 1;
-      salesMap[t].sum += amt;
+      salesMap[t].sum += rubAmt;
     });
 
     (Array.isArray(cases) ? cases : []).forEach(function(c) {
-      casesSum += Number(c.price_paid || 0);
+      const fullAmt = Number(c.price_paid || 0);
+      const rubAmt = c.rub_paid !== null && c.rub_paid !== undefined ? Number(c.rub_paid) : fullAmt;
+      totalBonusSpent += Math.max(0, fullAmt - rubAmt);
+      casesSum += rubAmt;
       if (c.status === 'sold') casesSoldCnt += 1;
     });
 
     const totalGross = onlineSum + offlineSum + casesSum;
 
     kpiBox.innerHTML =
-      '<div style="background:#11131a;border:1px solid #262938;border-radius:12px;padding:12px;"><div style="font-size:11px;color:#9ca3af;">Реальный выкуп (spent)</div><div style="font-size:20px;font-weight:800;color:#10b981;margin-top:4px;">' + totalSpentAll.toLocaleString('ru-RU') + ' ₽</div></div>' +
-      '<div style="background:#11131a;border:1px solid #262938;border-radius:12px;padding:12px;"><div style="font-size:11px;color:#9ca3af;">Игры (Онлайн / Офлайн)</div><div style="font-size:18px;font-weight:800;color:#f58220;margin-top:4px;">' + onlineSum.toLocaleString('ru-RU') + ' / ' + offlineSum.toLocaleString('ru-RU') + ' ₽</div></div>' +
-      '<div style="background:#11131a;border:1px solid #262938;border-radius:12px;padding:12px;"><div style="font-size:11px;color:#9ca3af;">Кейсы (' + cases.length + ' откр. / ' + casesSoldCnt + ' прод.)</div><div style="font-size:20px;font-weight:800;color:#38bdf8;margin-top:4px;">' + casesSum.toLocaleString('ru-RU') + ' ₽</div></div>' +
+      '<div style="background:#11131a;border:1px solid rgba(16,185,129,0.4);border-radius:12px;padding:12px;"><div style="font-size:11px;color:#9ca3af;">💰 Чистая выручка (₽)</div><div style="font-size:20px;font-weight:800;color:#10b981;margin-top:4px;">' + totalGross.toLocaleString('ru-RU') + ' ₽</div><div style="font-size:11px;color:#f58220;margin-top:2px;">+ списано бонусов: ' + totalBonusSpent.toLocaleString('ru-RU') + ' К</div></div>' +
+      '<div style="background:#11131a;border:1px solid #262938;border-radius:12px;padding:12px;"><div style="font-size:11px;color:#9ca3af;">Игры (Онлайн / Офлайн ₽)</div><div style="font-size:18px;font-weight:800;color:#f58220;margin-top:4px;">' + onlineSum.toLocaleString('ru-RU') + ' / ' + offlineSum.toLocaleString('ru-RU') + ' ₽</div></div>' +
+      '<div style="background:#11131a;border:1px solid #262938;border-radius:12px;padding:12px;"><div style="font-size:11px;color:#9ca3af;">Кейсы рублями (' + cases.length + ' откр. / ' + casesSoldCnt + ' прод.)</div><div style="font-size:20px;font-weight:800;color:#38bdf8;margin-top:4px;">' + casesSum.toLocaleString('ru-RU') + ' ₽</div></div>' +
       '<div style="background:#11131a;border:1px solid #262938;border-radius:12px;padding:12px;"><div style="font-size:11px;color:#9ca3af;">Банк на счетах игроков</div><div style="font-size:17px;font-weight:800;color:#fff;margin-top:4px;">' + totalRubBank.toLocaleString('ru-RU') + ' ₽ · ' + totalFoxBank.toLocaleString('ru-RU') + ' К</div></div>';
+
     const days = buildLastDaysList(_anDays);
     const dayMap = {};
     days.forEach(function(d) { dayMap[d.key] = d; });
@@ -375,13 +382,15 @@ async function loadStaffAnalytics() {
     (Array.isArray(purchases) ? purchases : []).forEach(function(p) {
       const k = toDayKey(p.created_at);
       if (!dayMap[k]) return;
-      const amt = Number(p.price_paid || 0);
-      if (p.access_type === 'offline') dayMap[k].offline += amt;
-      else dayMap[k].online += amt;
+      const rubAmt = p.rub_paid !== null && p.rub_paid !== undefined ? Number(p.rub_paid) : Number(p.price_paid || 0);
+      if (p.access_type === 'offline') dayMap[k].offline += rubAmt;
+      else dayMap[k].online += rubAmt;
     });
     (Array.isArray(cases) ? cases : []).forEach(function(c) {
       const k = toDayKey(c.created_at);
-      if (dayMap[k]) dayMap[k].cases += Number(c.price_paid || 0);
+      if (!dayMap[k]) return;
+      const rubAmt = c.rub_paid !== null && c.rub_paid !== undefined ? Number(c.rub_paid) : Number(c.price_paid || 0);
+      dayMap[k].cases += rubAmt;
     });
     PLAYERS.forEach(function(u) {
       const k = toDayKey(u.created_at);
