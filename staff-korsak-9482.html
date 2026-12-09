@@ -380,12 +380,19 @@ async function loadStaffAnalytics() {
       let h = 2166136261;
       for (let i = 0; i < utcKey.length; i++) { h ^= utcKey.charCodeAt(i); h = Math.imul(h, 16777619); }
       const uHash = Math.abs(h);
-      const gameIdx = (uHash % 187);
+      let targetGameId = (uHash % 187) + 1;
       let gameTitleStr = '';
       try {
         const idxHtml = await (await fetch('index.html?v=' + Date.now())).text();
-        const mTitle = idxHtml.match(new RegExp('\\{"id":\\s*' + gameIdx + ',[^}]*?"title":\\s*"([^"]+)"'));
-        if (mTitle && mTitle[1]) gameTitleStr = ' (' + mTitle[1] + ')';
+        const mArr = idxHtml.match(/const GAMES = (\[[\s\S]*?\]);/);
+        if (mArr && mArr[1]) {
+          const gList = JSON.parse(mArr[1]);
+          const targetObj = gList[uHash % gList.length];
+          if (targetObj) {
+            targetGameId = targetObj.id;
+            gameTitleStr = ' (' + targetObj.title + ')';
+          }
+        }
       } catch (e) {}
       const spotNames = ['внутри спойлера «📋 Условия использования»', 'в правом углу тегов «Жанры»', 'в самом конце ленты скриншотов', 'в левом нижнем углу плашки «Купить»'];
       const spotLbl = spotNames[uHash % 4];
@@ -394,8 +401,8 @@ async function loadStaffAnalytics() {
       const claimedInfo = (Array.isArray(fRows) && fRows[0] && fRows[0].data) ? fRows[0].data : null;
 
       radarBox.innerHTML = claimedInfo
-        ? '🦊 <strong>Пасхалка дня (' + utcKey + ' UTC):</strong> игра <strong>' + (claimedInfo.game_title || ('ID #' + gameIdx + gameTitleStr)) + '</strong> · <span style="color:#10b981;font-weight:800;">✅ Уже забрал: ' + claimedInfo.winner_name + ' (+' + (claimedInfo.reward || 10) + ' Корсов)</span>'
-        : '🦊 <strong>Пасхалка дня (' + utcKey + ' UTC):</strong> спрятана в карточке игры <strong>ID #' + gameIdx + gameTitleStr + '</strong> (тайник: <strong>' + spotLbl + '</strong>) · <span style="color:#fbbf24;font-weight:800;">🟢 Ещё не найдена!</span>';
+        ? '🦊 <strong>Пасхалка дня (' + utcKey + ' UTC):</strong> игра <strong>' + (claimedInfo.game_title || ('ID #' + targetGameId + gameTitleStr)) + '</strong> · <span style="color:#10b981;font-weight:800;">✅ Уже забрал: ' + claimedInfo.winner_name + ' (+' + (claimedInfo.reward || 10) + ' Корсов)</span>'
+        : '🦊 <strong>Пасхалка дня (' + utcKey + ' UTC):</strong> спрятана в карточке игры <strong>ID #' + targetGameId + gameTitleStr + '</strong> (тайник: <strong>' + spotLbl + '</strong>) · <span style="color:#fbbf24;font-weight:800;">🟢 Ещё не найдена!</span>';
     }
       '<div style="background:#11131a;border:1px solid #262938;border-radius:12px;padding:12px;"><div style="font-size:11px;color:#9ca3af;">Кейсы рублями (' + cases.length + ' откр. / ' + casesSoldCnt + ' прод.)</div><div style="font-size:20px;font-weight:800;color:#38bdf8;margin-top:4px;">' + casesSum.toLocaleString('ru-RU') + ' ₽</div></div>' +
       '<div style="background:#11131a;border:1px solid #262938;border-radius:12px;padding:12px;"><div style="font-size:11px;color:#9ca3af;">Банк на счетах игроков</div><div style="font-size:17px;font-weight:800;color:#fff;margin-top:4px;">' + totalRubBank.toLocaleString('ru-RU') + ' ₽ · ' + totalFoxBank.toLocaleString('ru-RU') + ' К</div></div>';
