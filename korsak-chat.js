@@ -85,8 +85,8 @@
   }
 
   // ---------- оформление ----------
-  var BUBBLE_IN = 'align-self:flex-end;max-width:80%;background:#f58220;color:#111;padding:10px 14px;border-radius:14px;font-size:14px;font-weight:500;white-space:pre-wrap;word-break:break-word;';
-  var BUBBLE_OUT = 'align-self:flex-start;max-width:80%;background:#1c1f2e;border:1px solid #262938;color:#e5e7eb;padding:12px 16px;border-radius:14px;font-size:14px;white-space:pre-wrap;word-break:break-word;';
+  var BUBBLE_IN = 'align-self:flex-end;max-width:80%;background:#f58220;color:#111;padding:11px 14px;border-radius:14px;font-size:14px;font-weight:500;line-height:1.5;white-space:pre-wrap;word-break:break-word;';
+  var BUBBLE_OUT = 'align-self:flex-start;max-width:84%;background:#1c1f2e;border:1px solid #262938;color:#e5e7eb;padding:13px 16px;border-radius:14px;font-size:14px;line-height:1.6;white-space:pre-wrap;word-break:break-word;';
   var NOTE_CSS = 'align-self:center;max-width:90%;color:#9ca3af;font-size:12px;text-align:center;padding:4px 8px;';
   var BTN_CSS = 'display:inline-block;padding:8px 14px;background:#f58220;color:#111;border:none;border-radius:9px;font-weight:700;font-size:13px;cursor:pointer;text-decoration:none;';
   var ATTACH_CSS = 'padding:12px 14px;background:#11131a;border:1px solid #262938;border-radius:10px;color:#fff;font-size:16px;cursor:pointer;';
