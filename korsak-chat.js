@@ -172,6 +172,16 @@
   }
 
   function pressButton(msgId, b, holder) {
+    if (String(b.data || '').indexOf('open_game:') === 0) {
+      var parts = String(b.data).split(':');
+      var gid = Number(parts[2] || 0);
+      if (parts[1] === 'off' && typeof window.openOfflineGameDetailModal === 'function') {
+        window.openOfflineGameDetailModal(gid);
+      } else if (typeof window.openGameDetailModal === 'function') {
+        window.openGameDetailModal(gid);
+      }
+      return;
+    }
     markUsed(msgId);
     disableAll(holder);
     rpc('chat_send', { p_token: getToken(true), p_kind: 'action', p_text: b.text, p_payload: b.data, p_file: null, p_contact: contact() })
