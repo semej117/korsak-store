@@ -32,6 +32,66 @@
   </div>
 
   <div id="staffApp" style="display: none;">
+    <div style="display: flex; gap: 8px; margin-bottom: 16px; background: #161822; padding: 6px; border-radius: 12px; border: 1px solid #262938;">
+      <button type="button" id="stTabManageBtn" class="btn-main" style="flex: 1;" onclick="switchStaffTab('manage')">🛠️ Управление игроками</button>
+      <button type="button" id="stTabAnalyticsBtn" class="btn-dark" style="flex: 1;" onclick="switchStaffTab('analytics')">📊 Аналитика и графики</button>
+    </div>
+
+    <div id="staffPaneAnalytics" style="display: none;">
+      <div class="card" style="border: 1.5px solid rgba(56, 189, 248, 0.45);">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 16px;">
+          <div>
+            <h2 style="color: #38bdf8; font-size: 19px;">📊 Аналитика выручки и спроса</h2>
+            <div style="font-size: 12px; color: #9ca3af; margin-top: 2px;">Живая статистика по покупкам, кейсам, регистрациям и вишлистам</div>
+          </div>
+          <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+            <button type="button" class="btn-dark st-days-btn" data-days="7" onclick="setAnalyticsDays(7)">7 дн.</button>
+            <button type="button" class="btn-main st-days-btn" data-days="14" onclick="setAnalyticsDays(14)">14 дн.</button>
+            <button type="button" class="btn-dark st-days-btn" data-days="30" onclick="setAnalyticsDays(30)">30 дн.</button>
+            <button type="button" class="btn-dark" onclick="loadStaffAnalytics()">🔄</button>
+          </div>
+        </div>
+
+        <div id="anKpiGrid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 18px;"></div>
+
+        <div style="background: #11131a; border: 1px solid #262938; border-radius: 12px; padding: 14px; margin-bottom: 16px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;">
+            <strong style="font-size: 14px; color: #fff;">📈 Динамика выручки по дням (₽)</strong>
+            <div style="display: flex; gap: 12px; font-size: 11px; font-weight: 700;">
+              <span style="color: #f58220;">■ Онлайн</span>
+              <span style="color: #38bdf8;">■ Офлайн</span>
+              <span style="color: #10b981;">■ Кейсы</span>
+            </div>
+          </div>
+          <div id="anChartTooltip" style="min-height: 20px; font-size: 12px; color: #d1d5db; margin-bottom: 8px;">Наведите на столбец дня, чтобы увидеть детализацию</div>
+          <div id="anRevenueChartBox" style="width: 100%; overflow-x: auto;"></div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; margin-bottom: 16px;">
+          <div style="background: #11131a; border: 1px solid #262938; border-radius: 12px; padding: 14px;">
+            <strong style="font-size: 14px; color: #fff; display: block; margin-bottom: 10px;">👥 Новые регистрации игроков</strong>
+            <div id="anUsersChartBox"></div>
+          </div>
+          <div style="background: #11131a; border: 1px solid #262938; border-radius: 12px; padding: 14px;">
+            <strong style="font-size: 14px; color: #fff; display: block; margin-bottom: 10px;">🥧 Структура выручки магазина</strong>
+            <div id="anShareBox"></div>
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px;">
+          <div style="background: #11131a; border: 1px solid #262938; border-radius: 12px; padding: 14px;">
+            <strong style="font-size: 14px; color: #f43f5e; display: block; margin-bottom: 10px;">❤️ Топ-10 игр в вишлистах (спрос)</strong>
+            <div id="anTopWishlistBox" style="display: grid; gap: 6px; font-size: 12px;"></div>
+          </div>
+          <div style="background: #11131a; border: 1px solid #262938; border-radius: 12px; padding: 14px;">
+            <strong style="font-size: 14px; color: #10b981; display: block; margin-bottom: 10px;">🏆 Топ-10 продаваемых позиций</strong>
+            <div id="anTopSalesBox" style="display: grid; gap: 6px; font-size: 12px;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="staffPaneManage">
     <div class="card" style="border: 2px solid #f58220;">
       <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 16px;">
         <h2 style="color: #f58220; font-size: 19px;">🛠️ Панель управления Korsak</h2>
@@ -75,6 +135,7 @@
         <button type="button" class="btn-main" onclick="createPromoCode()">➕ Создать код</button>
       </div>
       <div id="adminPromoCodesList" style="display: grid; gap: 8px;"></div>
+    </div>
     </div>
   </div>
 </div>
@@ -226,6 +287,188 @@ async function createPromoCode() {
 async function delPromo(code) {
   await fetch(SB_URL + '/rest/v1/promo_codes?code=eq.' + encodeURIComponent(code), { method: 'DELETE', headers: authHeaders() });
   await loadPromos();
+}
+
+let _anDays = 14;
+
+function switchStaffTab(tab) {
+  const isAn = tab === 'analytics';
+  document.getElementById('staffPaneManage').style.display = isAn ? 'none' : 'block';
+  document.getElementById('staffPaneAnalytics').style.display = isAn ? 'block' : 'none';
+  document.getElementById('stTabManageBtn').className = isAn ? 'btn-dark' : 'btn-main';
+  document.getElementById('stTabAnalyticsBtn').className = isAn ? 'btn-main' : 'btn-dark';
+  if (isAn) loadStaffAnalytics();
+}
+
+function setAnalyticsDays(days) {
+  _anDays = days;
+  document.querySelectorAll('.st-days-btn').forEach(function(b) {
+    b.className = Number(b.getAttribute('data-days')) === days ? 'btn-main st-days-btn' : 'btn-dark st-days-btn';
+  });
+  loadStaffAnalytics();
+}
+
+function toDayKey(isoStr) {
+  if (!isoStr) return '';
+  const d = new Date(isoStr);
+  if (isNaN(d.getTime())) return '';
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
+function buildLastDaysList(n) {
+  const arr = [];
+  const now = new Date();
+  for (let i = n - 1; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+    const key = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    const lbl = String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0');
+    arr.push({ key: key, label: lbl, online: 0, offline: 0, cases: 0, users: 0 });
+  }
+  return arr;
+}
+
+async function loadStaffAnalytics() {
+  const kpiBox = document.getElementById('anKpiGrid');
+  if (kpiBox) kpiBox.innerHTML = '<div style="color:#9ca3af;font-size:13px;">Загружаем данные из базы...</div>';
+
+  try {
+    const [pRes, cRes] = await Promise.all([
+      fetch(SB_URL + '/rest/v1/user_purchases?select=*&order=created_at.desc&limit=1000', { headers: authHeaders() }),
+      fetch(SB_URL + '/rest/v1/case_openings?select=*&order=id.desc&limit=1000', { headers: authHeaders() })
+    ]);
+    const purchases = pRes.ok ? await pRes.json() : [];
+    const cases = cRes.ok ? await cRes.json() : [];
+
+    const totalSpentAll = PLAYERS.reduce(function(s, u) { return s + Number(u.spent || 0); }, 0);
+    const totalRubBank = PLAYERS.reduce(function(s, u) { return s + Number(u.balance || 0); }, 0);
+    const totalFoxBank = PLAYERS.reduce(function(s, u) { return s + Number(u.bonus || 0); }, 0);
+
+    let onlineSum = 0, offlineSum = 0, casesSum = 0, casesSoldCnt = 0;
+    const salesMap = {};
+
+    (Array.isArray(purchases) ? purchases : []).forEach(function(p) {
+      const amt = Number(p.price_paid || 0);
+      if (p.access_type === 'offline') offlineSum += amt;
+      else onlineSum += amt;
+      const t = (p.item_title || 'Игра').trim();
+      if (!salesMap[t]) salesMap[t] = { title: t, cnt: 0, sum: 0 };
+      salesMap[t].cnt += 1;
+      salesMap[t].sum += amt;
+    });
+
+    (Array.isArray(cases) ? cases : []).forEach(function(c) {
+      casesSum += Number(c.price_paid || 0);
+      if (c.status === 'sold') casesSoldCnt += 1;
+    });
+
+    const totalGross = onlineSum + offlineSum + casesSum;
+
+    kpiBox.innerHTML =
+      '<div style="background:#11131a;border:1px solid #262938;border-radius:12px;padding:12px;"><div style="font-size:11px;color:#9ca3af;">Реальный выкуп (spent)</div><div style="font-size:20px;font-weight:800;color:#10b981;margin-top:4px;">' + totalSpentAll.toLocaleString('ru-RU') + ' ₽</div></div>' +
+      '<div style="background:#11131a;border:1px solid #262938;border-radius:12px;padding:12px;"><div style="font-size:11px;color:#9ca3af;">Игры (Онлайн / Офлайн)</div><div style="font-size:18px;font-weight:800;color:#f58220;margin-top:4px;">' + onlineSum.toLocaleString('ru-RU') + ' / ' + offlineSum.toLocaleString('ru-RU') + ' ₽</div></div>' +
+      '<div style="background:#11131a;border:1px solid #262938;border-radius:12px;padding:12px;"><div style="font-size:11px;color:#9ca3af;">Кейсы (' + cases.length + ' откр. / ' + casesSoldCnt + ' прод.)</div><div style="font-size:20px;font-weight:800;color:#38bdf8;margin-top:4px;">' + casesSum.toLocaleString('ru-RU') + ' ₽</div></div>' +
+      '<div style="background:#11131a;border:1px solid #262938;border-radius:12px;padding:12px;"><div style="font-size:11px;color:#9ca3af;">Банк на счетах игроков</div><div style="font-size:17px;font-weight:800;color:#fff;margin-top:4px;">' + totalRubBank.toLocaleString('ru-RU') + ' ₽ · ' + totalFoxBank.toLocaleString('ru-RU') + ' К</div></div>';
+    const days = buildLastDaysList(_anDays);
+    const dayMap = {};
+    days.forEach(function(d) { dayMap[d.key] = d; });
+
+    (Array.isArray(purchases) ? purchases : []).forEach(function(p) {
+      const k = toDayKey(p.created_at);
+      if (!dayMap[k]) return;
+      const amt = Number(p.price_paid || 0);
+      if (p.access_type === 'offline') dayMap[k].offline += amt;
+      else dayMap[k].online += amt;
+    });
+    (Array.isArray(cases) ? cases : []).forEach(function(c) {
+      const k = toDayKey(c.created_at);
+      if (dayMap[k]) dayMap[k].cases += Number(c.price_paid || 0);
+    });
+    PLAYERS.forEach(function(u) {
+      const k = toDayKey(u.created_at);
+      if (dayMap[k]) dayMap[k].users += 1;
+    });
+
+    renderRevenueSvgChart(days);
+    renderUsersSvgChart(days);
+
+    const shareBox = document.getElementById('anShareBox');
+    const gBase = Math.max(1, totalGross);
+    const pOn = Math.round(onlineSum * 100 / gBase);
+    const pOff = Math.round(offlineSum * 100 / gBase);
+    const pCase = Math.max(0, 100 - pOn - pOff);
+    shareBox.innerHTML =
+      '<div style="display:flex;height:14px;border-radius:999px;overflow:hidden;background:#1e2230;margin-bottom:12px;">' +
+        '<div style="width:' + pOn + '%;background:#f58220;"></div>' +
+        '<div style="width:' + pOff + '%;background:#38bdf8;"></div>' +
+        '<div style="width:' + pCase + '%;background:#10b981;"></div>' +
+      '</div>' +
+      '<div style="display:grid;gap:6px;font-size:12px;">' +
+        '<div style="display:flex;justify-content:space-between;"><span style="color:#f58220;">● Бессрочная аренда</span><strong>' + onlineSum.toLocaleString('ru-RU') + ' ₽ (' + pOn + '%)</strong></div>' +
+        '<div style="display:flex;justify-content:space-between;"><span style="color:#38bdf8;">● Офлайн-аккаунты</span><strong>' + offlineSum.toLocaleString('ru-RU') + ' ₽ (' + pOff + '%)</strong></div>' +
+        '<div style="display:flex;justify-content:space-between;"><span style="color:#10b981;">● Кейсы удачи</span><strong>' + casesSum.toLocaleString('ru-RU') + ' ₽ (' + pCase + '%)</strong></div>' +
+      '</div>';
+
+    const wishCounts = {};
+    PLAYERS.forEach(function(u) {
+      if (Array.isArray(u.wishlist)) u.wishlist.forEach(function(wKey) { wishCounts[wKey] = (wishCounts[wKey] || 0) + 1; });
+    });
+    const topWish = Object.keys(wishCounts).map(function(k) { return { key: k, cnt: wishCounts[k] }; }).sort(function(a, b) { return b.cnt - a.cnt; }).slice(0, 10);
+    document.getElementById('anTopWishlistBox').innerHTML = topWish.length
+      ? topWish.map(function(w, i) { return '<div style="display:flex;justify-content:space-between;background:#161822;padding:6px 10px;border-radius:7px;"><span>' + (i + 1) + '. <strong>' + w.key + '</strong></span><span style="color:#f43f5e;font-weight:800;">❤️ ' + w.cnt + ' чел.</span></div>'; }).join('')
+      : '<div style="color:#6b7280;">Вишлисты пока пусты</div>';
+
+    const topSales = Object.values(salesMap).sort(function(a, b) { return b.cnt - a.cnt || b.sum - a.sum; }).slice(0, 10);
+    document.getElementById('anTopSalesBox').innerHTML = topSales.length
+      ? topSales.map(function(s, i) { return '<div style="display:flex;justify-content:space-between;gap:8px;background:#161822;padding:6px 10px;border-radius:7px;"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + (i + 1) + '. <strong>' + s.title + '</strong></span><span style="color:#10b981;font-weight:800;flex-shrink:0;">' + s.cnt + ' шт. · ' + s.sum + ' ₽</span></div>'; }).join('')
+      : '<div style="color:#6b7280;">Зафиксированных покупок пока нет</div>';
+  } catch (e) {
+    if (kpiBox) kpiBox.innerHTML = '<div style="color:#ef4444;">Ошибка загрузки: ' + e.message + '</div>';
+  }
+}
+
+function renderRevenueSvgChart(days) {
+  const box = document.getElementById('anRevenueChartBox');
+  if (!box) return;
+  const maxVal = Math.max(100, ...days.map(function(d) { return d.online + d.offline + d.cases; }));
+
+  box.innerHTML = '<div style="display:flex;align-items:flex-end;gap:6px;height:160px;padding-top:16px;min-width:' + Math.max(480, days.length * 24) + 'px;">' +
+    days.map(function(d, idx) {
+      const tot = d.online + d.offline + d.cases;
+      const pOn = Math.round((d.online / maxVal) * 125);
+      const pOff = Math.round((d.offline / maxVal) * 125);
+      const pCase = Math.round((d.cases / maxVal) * 125);
+      const tip = d.label + ': всего ' + tot + ' ₽ (Онлайн: ' + d.online + ' ₽, Офлайн: ' + d.offline + ' ₽, Кейсы: ' + d.cases + ' ₽)';
+      const lbl = (days.length <= 14 || idx % 2 === 0) ? d.label : '';
+
+      return '<div onmouseenter="document.getElementById(\'anChartTooltip\').textContent=\'' + tip + '\'" onclick="document.getElementById(\'anChartTooltip\').textContent=\'' + tip + '\'" style="flex:1;display:flex;flex-direction:column;align-items:center;cursor:pointer;min-width:16px;">' +
+        '<div style="width:100%;max-width:22px;display:flex;flex-direction:column-reverse;border-radius:4px 4px 0 0;overflow:hidden;background:#1e2230;min-height:4px;">' +
+          (pOn > 0 ? '<div style="height:' + pOn + 'px;background:#f58220;"></div>' : '') +
+          (pOff > 0 ? '<div style="height:' + pOff + 'px;background:#38bdf8;"></div>' : '') +
+          (pCase > 0 ? '<div style="height:' + pCase + 'px;background:#10b981;"></div>' : '') +
+        '</div>' +
+        '<div style="font-size:9px;color:#6b7280;margin-top:5px;height:12px;">' + lbl + '</div>' +
+      '</div>';
+    }).join('') +
+  '</div>';
+}
+
+function renderUsersSvgChart(days) {
+  const box = document.getElementById('anUsersChartBox');
+  if (!box) return;
+  const maxU = Math.max(2, ...days.map(function(d) { return d.users; }));
+
+  box.innerHTML = '<div style="display:flex;align-items:flex-end;gap:4px;height:95px;padding-top:10px;">' +
+    days.map(function(d) {
+      const h = Math.max(4, Math.round((d.users / maxU) * 72));
+      return '<div title="' + d.label + ': +' + d.users + ' чел." style="flex:1;display:flex;flex-direction:column;align-items:center;">' +
+        '<div style="width:100%;height:' + h + 'px;background:' + (d.users > 0 ? '#f58220' : '#262938') + ';border-radius:3px 3px 0 0;"></div>' +
+      '</div>';
+    }).join('') +
+  '</div>' +
+  '<div style="display:flex;justify-content:space-between;font-size:10px;color:#6b7280;margin-top:6px;">' +
+    '<span>' + days[0].label + '</span>' +
+    '<span>' + days[days.length - 1].label + ' (Всего игроков: ' + PLAYERS.length + ')</span>' +
+  '</div>';
 }
 
 initStaffApp();
