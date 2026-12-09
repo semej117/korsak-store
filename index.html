@@ -3774,9 +3774,12 @@ async function loadLiveCaseDrops(isAutoTick) {
 
       const info = document.createElement('div');
       info.style.cssText = 'padding: 7px 9px;';
+      const subLabel = String(r.case_name || '').startsWith('Тайник')
+        ? ('🦊 ' + r.case_name)
+        : ('Кейс «' + (r.case_name || '') + '»');
       info.innerHTML =
         '<div style="font-size: 11px; font-weight: 800; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="' + (r.won_item || '') + '">' + cleanGame + '</div>' +
-        '<div style="font-size: 10px; color: ' + meta.color + '; font-weight: 700; margin-top: 2px;">Кейс «' + (r.case_name || '') + '»</div>';
+        '<div style="font-size: 10px; color: ' + meta.color + '; font-weight: 700; margin-top: 2px;">' + subLabel + '</div>';
       card.appendChild(info);
       track.appendChild(card);
     });
@@ -5799,7 +5802,7 @@ const KORSAK_DICT_EXACT = {
   "Заказать игру не из списка": "Request a Game Not Listed",
   "Кейсы удачи": "Lucky Cases",
   "Баланс аккаунта": "Account Balance",
-  "LIVE-ДРОП · Последние выигрыши": "LIVE DROP · Recent Wins",
+  "LIVE-ДРОП · Последние выигрыши и находки": "LIVE DROP · Recent Wins & Finds",
   "🔄 Обновить": "🔄 Refresh",
   "🟡 Легендарный дроп (10%):": "🟡 Legendary Drop (10%):",
   "Личный кабинет игрока «Korsak»": "Korsak Player Dashboard",
