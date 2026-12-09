@@ -380,7 +380,7 @@ async function loadStaffAnalytics() {
       let h = 2166136261;
       for (let i = 0; i < utcKey.length; i++) { h ^= utcKey.charCodeAt(i); h = Math.imul(h, 16777619); }
       const uHash = Math.abs(h);
-      const gameIdx = (uHash % 187) + 1;
+      const gameIdx = (uHash % 187);
       let gameTitleStr = '';
       try {
         const idxHtml = await (await fetch('index.html?v=' + Date.now())).text();
