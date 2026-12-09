@@ -1064,6 +1064,36 @@ body.modal-open { overflow: hidden !important; }
     border-color: #38bdf8;
     color: #fff;
   }
+  @keyframes foxPeekSneak {
+    0%, 100% { transform: translateY(2px) rotate(-6deg) scale(0.95); opacity: 0.72; }
+    50% { transform: translateY(-2px) rotate(6deg) scale(1.06); opacity: 1; }
+  }
+  @keyframes foxCatchBurst {
+    0% { transform: scale(1) rotate(0deg); filter: brightness(1); }
+    35% { transform: scale(1.75) rotate(-14deg); filter: brightness(1.8) drop-shadow(0 0 18px #fbbf24); }
+    70% { transform: scale(0.85) rotate(12deg); opacity: 0.9; }
+    100% { transform: scale(2.1) translateY(-34px); opacity: 0; }
+  }
+  .korsak-hidden-fox-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, rgba(251, 191, 36, 0.28), rgba(245, 130, 32, 0.12));
+    border: 1px dashed rgba(251, 191, 36, 0.55);
+    font-size: 14px;
+    cursor: pointer;
+    animation: foxPeekSneak 2.6s infinite ease-in-out;
+    transition: border-color 0.2s, background 0.2s;
+    vertical-align: middle;
+  }
+  .korsak-hidden-fox-btn:hover {
+    border-style: solid;
+    border-color: #fbbf24;
+    background: rgba(245, 130, 32, 0.32);
+  }
 </style>
 </head>
 <body>
@@ -5277,6 +5307,9 @@ async function openGameDetailModal(gameId, customGameObj) {
   };
 
   window.switchGameDetailEdition(initialOffline);
+  if (typeof plantSecretFoxInGameModal === 'function') {
+    plantSecretFoxInGameModal(g, body);
+  }
   modal.classList.add('open');
   loadSteamMediaForModal(g, coverUrl);
 }
@@ -7606,6 +7639,168 @@ async function confirmAndSendFaqQuestion() {
   }
 }
 
+// ==================== ОХОТА ЗА ПАСХАЛКОЙ «СЕКРЕТНЫЙ ЛУТ КОРСАКА» (UTC / 03:00 МСК) ====================
+function getUtcDayKey() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function getUtcDayHash() {
+  const key = getUtcDayKey();
+  let hash = 2166136261;
+  for (let i = 0; i < key.length; i++) {
+    hash ^= key.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return Math.abs(hash);
+}
+
+function getDailySecretFoxGameId() {
+  if (typeof GAMES === 'undefined' || !GAMES.length) return 0;
+  return GAMES[getUtcDayHash() % GAMES.length].id;
+}
+
+async function checkTodayFoxLootStatus() {
+  try {
+    const key = 'fox_loot_' + getUtcDayKey();
+    const res = await fetch(SUPABASE_URL + '/rest/v1/store_stats?key=eq.' + encodeURIComponent(key) + '&select=data', {
+      headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY }
+    });
+    const rows = await res.json();
+    if (Array.isArray(rows) && rows[0] && rows[0].data) {
+      window._todayFoxLootClaimed = true;
+    }
+  } catch (e) {}
+}
+
+function plantSecretFoxInGameModal(g, bodyEl) {
+  if (!g || !bodyEl || window._todayFoxLootClaimed) return;
+  if (g.id !== getDailySecretFoxGameId()) return;
+
+  const spotIdx = getUtcDayHash() % 4;
+  const foxBtn = document.createElement('button');
+  foxBtn.type = 'button';
+  foxBtn.className = 'korsak-hidden-fox-btn';
+  foxBtn.innerHTML = '🦊';
+  foxBtn.title = 'Тс-с! Вы нашли тайник Корсака — нажмите!';
+  foxBtn.onclick = function(ev) {
+    ev.stopPropagation();
+    claimDailySecretFoxLoot(g.id, foxBtn);
+  };
+
+  if (spotIdx === 0) {
+    // Тайник 1: Внутри раскрывающегося спойлера правил аренды
+    const detailsInner = bodyEl.querySelector('details > div');
+    if (detailsInner) {
+      foxBtn.style.marginLeft = '8px';
+      detailsInner.appendChild(foxBtn);
+      return;
+    }
+  } else if (spotIdx === 1) {
+    // Тайник 2: В правом нижнем углу карточки с жанрами и описанием
+    const tagsBox = bodyEl.querySelector('#gdSteamGenreTags');
+    if (tagsBox) {
+      foxBtn.style.marginLeft = 'auto';
+      tagsBox.appendChild(foxBtn);
+      return;
+    }
+  } else if (spotIdx === 2) {
+    // Тайник 3: В конце ленты миниатюр под превью
+    const thumbsRow = bodyEl.querySelector('#gdThumbsRow');
+    if (thumbsRow) {
+      foxBtn.style.alignSelf = 'center';
+      foxBtn.style.flexShrink = '0';
+      thumbsRow.appendChild(foxBtn);
+      return;
+    }
+  }
+  // Тайник 4 (и запасной): В самом углу плашки покупки
+  const pBar = bodyEl.querySelector('#gdPurchaseBar');
+  if (pBar) {
+    pBar.style.position = 'relative';
+    foxBtn.style.position = 'absolute';
+    foxBtn.style.bottom = '5px';
+    foxBtn.style.left = '8px';
+    pBar.appendChild(foxBtn);
+  }
+}
+
+function showFoxLootCaughtToast(gameTitle, rewardCoins) {
+  const box = document.getElementById('korsakAchToastContainer');
+  if (!box) return;
+  const card = document.createElement('div');
+  card.style.cssText = 'pointer-events:auto;position:relative;overflow:hidden;background:linear-gradient(135deg,#261910 0%,#141824 100%);border:1.5px solid #fbbf24;border-radius:16px;padding:14px 16px;box-shadow:0 18px 42px rgba(0,0,0,0.8),0 0 24px rgba(251,191,36,0.35);display:flex;align-items:center;gap:12px;animation:achToastSlideIn 0.55s cubic-bezier(0.16,1,0.3,1) forwards;';
+  card.innerHTML =
+    '<div style="font-size:32px;animation:achHexFlip3D 0.85s ease-out forwards;">🦊</div>' +
+    '<div style="min-width:0;flex:1;">' +
+      '<div style="font-size:10px;font-weight:900;letter-spacing:0.08em;color:#fbbf24;text-transform:uppercase;">🎉 Тайник Корсака найден!</div>' +
+      '<div style="font-size:14px;font-weight:800;color:#fff;margin-top:2px;">Вы первым нашли лисичку в «' + gameTitle + '»</div>' +
+      '<div style="font-size:12px;color:#10b981;font-weight:800;margin-top:2px;">На счёт зачислено +' + rewardCoins + ' Корсов!</div>' +
+    '</div>';
+  box.appendChild(card);
+  setTimeout(function() {
+    card.style.opacity = '0';
+    card.style.transition = 'opacity 0.4s ease';
+    setTimeout(function() { card.remove(); }, 420);
+  }, 6000);
+}
+
+async function claimDailySecretFoxLoot(gameId, btnEl) {
+  let u = null;
+  try { u = JSON.parse(localStorage.getItem('korsak_active_user') || 'null'); } catch (e) {}
+  if (!u || !u.id) {
+    alert('🦊 Вы нашли секретный тайник Корсака (+10 Корсов)!\nВойдите в Личный кабинет, чтобы забрать награду на свой счёт.');
+    closeGameDetailModal();
+    switchHubTab('profile');
+    return;
+  }
+
+  if (btnEl) {
+    btnEl.style.pointerEvents = 'none';
+    btnEl.style.animation = 'foxCatchBurst 0.7s ease-out forwards';
+    for (let i = 0; i < 8; i++) {
+      const sp = document.createElement('span');
+      const ang = (Math.PI * 2 * i) / 8;
+      sp.textContent = i % 2 === 0 ? '🪙' : '✨';
+      sp.style.cssText = 'position:fixed;left:' + Math.round(btnEl.getBoundingClientRect().left) + 'px;top:' + Math.round(btnEl.getBoundingClientRect().top) + 'px;font-size:16px;pointer-events:none;z-index:10090;--tx:' + Math.round(Math.cos(ang) * 55) + 'px;--ty:' + Math.round(Math.sin(ang) * 55 - 15) + 'px;animation:coinParticleFly 0.75s ease-out forwards;';
+      document.body.appendChild(sp);
+      setTimeout(function() { sp.remove(); }, 800);
+    }
+  }
+
+  const g = (typeof GAMES !== 'undefined') ? GAMES.find(function(x) { return x.id === gameId; }) : null;
+  const gTitle = g ? g.title : 'Игра каталога';
+
+  try {
+    const res = await fetch(SUPABASE_URL + '/rest/v1/rpc/korsak_claim_daily_fox_loot', {
+      method: 'POST',
+      headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        p_profile_id: u.id,
+        p_day_key: getUtcDayKey(),
+        p_game_title: gTitle,
+        p_reward: 10
+      })
+    });
+    const data = await res.json();
+    window._todayFoxLootClaimed = true;
+    setTimeout(function() { if (btnEl) btnEl.remove(); }, 650);
+
+    if (data && data.ok) {
+      u.bonus = Number(data.bonus || (Number(u.bonus || 0) + 10));
+      localStorage.setItem('korsak_active_user', JSON.stringify(u));
+      refreshBalanceWidgets();
+      if (typeof renderCloudProfile === 'function') renderCloudProfile();
+      if (typeof playAchievementEpicSound === 'function') playAchievementEpicSound();
+      showFoxLootCaughtToast(gTitle, 10);
+    } else if (data && data.reason === 'already_claimed') {
+      alert('🦊 Упс! Сегодняшний клад уже успел забрать охотник ' + (data.winner_name || 'Korsak') + '.\nНовая лисичка спрячется завтра в 03:00 (МСК)!');
+    }
+  } catch (e) {
+    alert('Не удалось проверить клад: ' + e.message);
+  }
+}
+
+checkTodayFoxLootStatus();
 initFaqCenter();
 
 </script>
