@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>Korsak — Бессрочная аренда игр Steam без помех</title>
 <link rel="icon" type="image/png" href="coin.png">
 <style>
@@ -825,22 +825,121 @@ body.modal-open { overflow: hidden !important; }
     .nav-links::-webkit-scrollbar { display: none; }
   }
 
-  @media (max-width: 540px) {
-    .container { padding: 0 14px; }
-    .logo { font-size: 1.1rem; gap: 7px; padding: 2px 4px !important; }
-    .logo img { width: 32px !important; height: 32px !important; }
-    .nav-cta { gap: 6px !important; }
-    .nav-cta .btn { padding: 8px 11px; font-size: 0.8rem; }
-    #headerBalancePill { padding: 5px 8px !important; gap: 6px !important; font-size: 12px !important; }
-    #korsakDropdownMenu { width: calc(100vw - 28px) !important; max-width: 340px; }
-    .hero { padding: 28px 0 28px; }
-    .section { padding: 32px 0; }
-    .section-title { font-size: 1.38rem; }
-    .games-grid, #casesCardsGrid, #promoCardsGrid, #homeReviewsGrid { grid-template-columns: 1fr !important; }
-    .toolbar { padding: 12px; gap: 8px; }
-    .filter-pills { overflow-x: auto; flex-wrap: nowrap; width: 100%; padding-bottom: 4px; }
-    .filter-pills .pill { white-space: nowrap; flex-shrink: 0; }
-    .sort-select { width: 100%; }
+  /* Нижний таб-бар (скрыт на ПК, виден только на мобильных) */
+  #korsakMobileBottomBar { display: none; }
+
+  @media (max-width: 768px) {
+    body { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
+    .container { padding: 0 12px; }
+    .nav-inner { height: 56px; flex-wrap: nowrap; padding: 0; gap: 6px; }
+    .nav-links { display: none !important; }
+    .logo { font-size: 1.05rem; gap: 6px; padding: 2px !important; }
+    .logo img { width: 30px !important; height: 30px !important; }
+    #hdrChatBtn { display: none !important; }
+    #korsakLangSwitchBtn { padding: 5px 8px !important; font-size: 11px !important; }
+    #headerBalancePill { padding: 4px 8px !important; gap: 5px !important; font-size: 11px !important; }
+    #korsakDropdownMenu { width: calc(100vw - 24px) !important; max-width: 340px; }
+
+    /* Компактный Hero на смартфоне */
+    .hero { padding: 20px 0 22px; }
+    .hero h1 { font-size: 1.55rem !important; margin-bottom: 10px; }
+    .hero p { font-size: 0.9rem; margin-bottom: 14px; }
+    .hero-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .hero-actions > :first-child { grid-column: 1 / -1; }
+    .hero-actions .btn { padding: 11px 12px; font-size: 0.85rem; width: 100%; }
+    .hero-stats { padding: 14px; gap: 12px; }
+    .stat-icon { width: 36px; height: 36px; font-size: 1rem; }
+    .stat-row h4 { font-size: 0.9rem; }
+    .stat-row span { font-size: 0.78rem; }
+
+    .section { padding: 24px 0; }
+    .section-title { font-size: 1.28rem; }
+    .section-sub { font-size: 0.84rem; }
+
+    /* Сетка игр в 2 компактные колонки как в мобильных сторах */
+    .games-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 10px !important;
+    }
+    .game-card { border-radius: 11px; }
+    .card-body { padding: 9px; gap: 6px; }
+    .card-title { font-size: 0.84rem; min-height: 2.2em; }
+    .dlc-badge { font-size: 0.66rem; padding: 2px 6px; }
+    .card-footer { flex-direction: column; align-items: stretch; gap: 6px; padding-top: 7px; }
+    .price-block { flex-direction: row; align-items: baseline; justify-content: space-between; width: 100%; }
+    .shop-price { font-size: 0.98rem; }
+    .steam-old { font-size: 0.65rem; }
+    .card-actions { width: 100%; display: grid; grid-template-columns: auto 1fr; gap: 5px; }
+    .card-actions .btn-steam:first-child { display: none; }
+    .card-actions .btn-buy { width: 100%; min-width: 0; padding: 0 6px; font-size: 0.78rem; }
+    .wish-heart-btn { width: 28px; height: 28px; top: 6px; right: 6px; }
+    .wish-heart-btn svg { width: 14px; height: 14px; }
+    .discount-tag { font-size: 0.68rem; padding: 2px 6px; top: 6px; left: 6px; }
+
+    #casesCardsGrid, #promoCardsGrid, #homeReviewsGrid { grid-template-columns: 1fr !important; gap: 14px !important; }
+    .toolbar { padding: 10px; gap: 8px; }
+    .filter-pills { overflow-x: auto; flex-wrap: nowrap; width: 100%; padding-bottom: 4px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+    .filter-pills::-webkit-scrollbar { display: none; }
+    .filter-pills .pill { white-space: nowrap; flex-shrink: 0; padding: 7px 11px; font-size: 0.8rem; }
+    .sort-select { width: 100%; font-size: 16px; }
+    input, select, textarea { font-size: 16px !important; }
+
+    /* Мобильные модальные окна (Bottom Sheet) */
+    .modal-backdrop { padding: 0; align-items: flex-end; }
+    .modal-box {
+      max-width: 100% !important;
+      width: 100% !important;
+      max-height: 90dvh;
+      border-radius: 20px 20px 0 0;
+      border-bottom: none;
+    }
+    .modal-header { padding: 14px 16px; }
+    .modal-body { padding: 14px 16px calc(18px + env(safe-area-inset-bottom)); }
+    #gdModalBody > div > div:first-child { grid-template-columns: 1fr !important; }
+
+    /* Чат на телефоне */
+    #tab-chat { padding: 10px 0 !important; }
+    #korsakChatMessages { height: calc(100dvh - 245px) !important; min-height: 290px; padding: 12px !important; }
+
+    /* Плавающая корзина над нижним таб-баром */
+    #korsakFloatingCartBtn {
+      bottom: calc(74px + env(safe-area-inset-bottom)) !important;
+      right: 12px !important;
+      padding: 10px 14px !important;
+      font-size: 13px !important;
+    }
+
+    /* Нижний таб-бар как в мобильном приложении */
+    #korsakMobileBottomBar {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 9998;
+      background: rgba(16, 18, 26, 0.96);
+      backdrop-filter: blur(14px);
+      border-top: 1px solid #262938;
+      padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+    }
+    .mob-tab-btn {
+      position: relative;
+      background: none;
+      border: none;
+      color: #9ca3af;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 4px 2px;
+    }
+    .mob-tab-btn.active { color: #f58220; }
+    .mob-tab-btn span.ico { font-size: 18px; line-height: 1.1; }
   }
   @keyframes korsakNotifPulse {
     0%, 100% { box-shadow: 0 0 0 0 rgba(245, 130, 32, 0.75); transform: scale(1); }
@@ -1341,7 +1440,7 @@ body.modal-open { overflow: hidden !important; }
       <div class="info-card">
         <div class="step-num">1</div>
         <h3>Выбор и оплата</h3>
-        <p>Нажмите «Купить» на карточке игры или напишите в Telegram <strong>@Semej117</strong> (Discord: <strong>semej</strong>). Применим вашу скидку или бонусы и согласуем оплату.</p>
+        <p>Нажмите «Купить» на карточке игры, напишите в онлайн-чат на сайте или в Telegram-бота <a href="https://t.me" target="_blank" rel="noopener" style="color:#38bdf8;font-weight:700;">@KorsakStoreBot</a> (Discord: <strong>semej</strong>). Применим вашу скидку или бонусы и согласуем оплату.</p>
       </div>
       <div class="info-card">
         <div class="step-num">2</div>
@@ -1609,7 +1708,7 @@ body.modal-open { overflow: hidden !important; }
             <div style="font-size: 12px; color: #9ca3af;">Работает без Telegram • Ответы продавца: 18:00–23:00 (МСК)</div>
           </div>
         </div>
-        <a href="https://t.me" target="_blank" style="font-size: 12px; padding: 6px 12px; border-radius: 8px; background: rgba(36, 161, 222, 0.15); color: #38bdf8; text-decoration: none; font-weight: 600;">✈️ Открыть в Telegram-боте</a>
+        <a href="https://t.me" target="_blank" rel="noopener" style="font-size: 12px; padding: 6px 12px; border-radius: 8px; background: rgba(36, 161, 222, 0.15); color: #38bdf8; text-decoration: none; font-weight: 600;">✈️ Открыть @KorsakStoreBot</a>
       </div>
 
       <div id="korsakChatMessages" style="height: 430px; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 14px; background: #0f1118;"></div>
@@ -1845,10 +1944,29 @@ body.modal-open { overflow: hidden !important; }
   </div>
 </div>
 
+<nav id="korsakMobileBottomBar" aria-label="Мобильная навигация">
+  <button type="button" class="mob-tab-btn active" data-mob-tab="home" onclick="switchHubTab('home')">
+    <span class="ico">🏠</span><span>Витрина</span>
+  </button>
+  <button type="button" class="mob-tab-btn" data-mob-tab="steam" onclick="switchHubTab('steam')">
+    <span class="ico">🎮</span><span>Каталог</span>
+  </button>
+  <button type="button" class="mob-tab-btn" data-mob-tab="offline" onclick="switchHubTab('offline')">
+    <span class="ico">🔌</span><span>Офлайн</span>
+  </button>
+  <button type="button" class="mob-tab-btn" data-mob-tab="cases" onclick="switchHubTab('cases')">
+    <span class="ico">🎲</span><span>Кейсы</span>
+  </button>
+  <button type="button" class="mob-tab-btn" data-mob-tab="chat" onclick="switchHubTab('chat')">
+    <span class="ico">💬</span><span>Чат</span>
+    <span id="mobChatUnreadBadge" style="display:none;position:absolute;top:1px;right:14px;min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:#ef4444;color:#fff;font-size:10px;font-weight:800;align-items:center;justify-content:center;">1</span>
+  </button>
+</nav>
+
 <footer id="docs">
   <div class="container footer-inner">
     <div>
-      <strong>Цифровой игровой сервис «Korsak»</strong> · Платформа Steam (ПК) <span style="color:var(--accent)">· Поддержка: Telegram @Semej117 / Discord <strong>semej</strong> · График: 18:00–23:00 (МСК)</span>
+      <strong>Цифровой игровой сервис «Korsak»</strong> · Платформа Steam (ПК) <span style="color:var(--accent)">· Telegram-бот: <a href="https://t.me" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline;">@KorsakStoreBot</a> / Discord <strong>semej</strong> · График: 18:00–23:00 (МСК)</span>
     </div>
     <div class="doc-links">
       <button class="doc-btn" onclick="openModal('offer')">Пользовательское соглашение (Оферта)</button>
@@ -2261,7 +2379,7 @@ function renderGames() {
 
   if (!filtered.length) {
     grid.innerHTML = `<div style="grid-column: 1/-1; text-align:center; padding: 48px 20px; color: var(--text-muted);">
-      По вашему запросу ничего не найдено. Попробуйте сбросить фильтры или напишите в Telegram <strong>@Semej117</strong> — оформим игру под заказ!
+      По вашему запросу ничего не найдено. Попробуйте сбросить фильтры или напишите в онлайн-чат / Telegram-боту <strong>@KorsakStoreBot</strong> — оформим игру под заказ!
     </div>`;
     return;
   }
@@ -2383,6 +2501,9 @@ function switchHubTab(tabName) {
     const active = btn.getAttribute('data-tab') === tabName;
     btn.style.background = active ? 'rgba(245, 130, 32, 0.12)' : 'transparent';
     btn.style.borderColor = active ? 'rgba(245, 130, 32, 0.35)' : 'transparent';
+  });
+  document.querySelectorAll('.mob-tab-btn').forEach(function(btn) {
+    btn.classList.toggle('active', btn.getAttribute('data-mob-tab') === tabName);
   });
 
   if (tabName === 'loyalty-faq') {
@@ -4478,6 +4599,11 @@ function triggerKorsakHeaderNotif() {
     badge.textContent = korsakUnreadCount > 9 ? '9+' : String(korsakUnreadCount);
     badge.style.display = 'inline-flex';
   }
+  const mobBadge = document.getElementById('mobChatUnreadBadge');
+  if (mobBadge) {
+    mobBadge.textContent = korsakUnreadCount > 9 ? '9+' : String(korsakUnreadCount);
+    mobBadge.style.display = 'inline-flex';
+  }
   if (chatBtn) chatBtn.classList.add('korsak-btn-alert');
   if (profDot) profDot.style.display = 'inline-block';
   if (profPill) profPill.style.borderColor = '#10b981';
@@ -4516,6 +4642,8 @@ function clearKorsakHeaderNotifs() {
   const profPill = document.getElementById('headerBalancePill');
 
   if (badge) badge.style.display = 'none';
+  const mobBadge = document.getElementById('mobChatUnreadBadge');
+  if (mobBadge) mobBadge.style.display = 'none';
   if (chatBtn) chatBtn.classList.remove('korsak-btn-alert');
   if (profDot) profDot.style.display = 'none';
   if (profPill) profPill.style.borderColor = '#2b3040';
@@ -5929,8 +6057,8 @@ const FAQ_BASE_ITEMS = [
   {
     id: 'b23', category: 'general',
     q: 'По каким контактам в Telegram и Discord можно связаться с администратором напрямую?',
-    a: 'Прямые контакты владельца и поддержки: Telegram — @Semej117, Discord — semej, а также встроенный онлайн-чат прямо на сайте (работает без VPN и без установки Telegram).',
-    tags: 'контакты telegram discord администратор напрямую semej117 semej'
+    a: 'Официальные контакты поддержки: Telegram-бот — @KorsakStoreBot, Discord — semej, а также встроенный онлайн-чат прямо на сайте (работает без VPN и без установки Telegram).',
+    tags: 'контакты telegram discord бот поддержка korsakstorebot semej'
   },
   {
     id: 'b24', category: 'general',
