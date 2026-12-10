@@ -104,8 +104,8 @@
   }
 
   // ---------- оформление ----------
-  var BUBBLE_IN = 'align-self:flex-end;max-width:80%;background:#f58220;color:#111;padding:11px 14px;border-radius:14px;font-size:14px;font-weight:500;line-height:1.5;white-space:pre-wrap;word-break:break-word;';
-  var BUBBLE_OUT = 'align-self:flex-start;max-width:84%;background:#1c1f2e;border:1px solid #262938;color:#e5e7eb;padding:13px 16px;border-radius:14px;font-size:14px;line-height:1.6;white-space:pre-wrap;word-break:break-word;';
+  var BUBBLE_IN = 'align-self:flex-end;max-width:80%;background:#f58220;color:#111;padding:10px 14px;border-radius:14px 14px 4px 14px;font-size:14px;font-weight:600;line-height:1.45;white-space:pre-wrap;word-break:break-word;';
+  var BUBBLE_OUT = 'align-self:flex-start;max-width:84%;background:linear-gradient(160deg,#1d2030 0%,#161926 100%);border:1px solid #2b3044;color:#e5e7eb;padding:11px 15px;border-radius:14px 14px 14px 4px;font-size:14px;line-height:1.5;white-space:pre-wrap;word-break:break-word;box-shadow:0 4px 14px rgba(0,0,0,0.25);';
   var NOTE_CSS = 'align-self:center;max-width:90%;color:#9ca3af;font-size:12px;text-align:center;padding:4px 8px;';
   var BTN_CSS = 'display:inline-block;padding:8px 14px;background:#f58220;color:#111;border:none;border-radius:9px;font-weight:700;font-size:13px;cursor:pointer;text-decoration:none;';
   var ATTACH_CSS = 'padding:12px 14px;background:#11131a;border:1px solid #262938;border-radius:10px;color:#fff;font-size:16px;cursor:pointer;';
@@ -115,6 +115,10 @@
     if (css) e.style.cssText = css;
     if (text != null) e.textContent = text;
     return e;
+  }
+  function formatRichText(raw) {
+    var esc = String(raw || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    return esc.replace(/\*\*([^*]+)\*\*/g, '<strong style="color:#fff;font-weight:800;">$1</strong>');
   }
   function scrollDown() { box.scrollTop = box.scrollHeight; }
 
@@ -252,7 +256,9 @@
       if (faqMatch) {
         var faqId = faqMatch[1];
         var cleanBody = String(m.body).replace(/\[FAQ_LINK:\d+\]/g, '').trim();
-        wrap.appendChild(el('div', '', cleanBody));
+        var faqTextEl = el('div', '');
+        faqTextEl.innerHTML = formatRichText(cleanBody);
+        wrap.appendChild(faqTextEl);
         var faqHolder = el('div', 'margin-top:10px;');
         var faqBtn = el('button', BTN_CSS, '📖 Открыть ответ в FAQ →');
         faqBtn.type = 'button';
@@ -263,7 +269,10 @@
         faqHolder.appendChild(faqBtn);
         wrap.appendChild(faqHolder);
       } else {
-        wrap.appendChild(el('div', '', m.body));
+        var bodyEl = el('div', '');
+        if (!mine) bodyEl.innerHTML = formatRichText(m.body);
+        else bodyEl.textContent = m.body;
+        wrap.appendChild(bodyEl);
       }
     }
     if (!mine && m.buttons && m.buttons.length) renderButtons(wrap, m);
