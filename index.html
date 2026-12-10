@@ -4282,11 +4282,15 @@ disc = Math.max(disc, Number(u.promo_discount || 0));
       ? (useFox + ' Корсов + ' + useRub + ' ₽')
       : (useFox > 0 ? (useFox + ' Корсов') : (useRub + ' ₽'));
 
+    const rawTotalRub = baseForCalc * selectedCopies;
+    const totalSavedRub = Math.max(0, rawTotalRub - totalAmount);
     titleBox.innerHTML =
-      '<div style="font-size:17px;font-weight:800;color:#fff;">' + g.title + (selectedCopies > 1 ? ' <span style="color:#f58220;">(×' + selectedCopies + ' копии)</span>' : '') + '</div>' +
-      '<div style="font-size:13px;color:#9ca3af;margin-top:4px;">Цена за 1 шт.: <strong>' + singleUnitPrice + ' ₽</strong>' +
-      (packDisc > 0 ? ' · Пакетная скидка: <strong style="color:#10b981;">-' + packDisc + '%</strong>' : '') + '</div>' +
-      '<div style="font-size:12px;color:#10b981;margin-top:6px;">Баланс: <strong>' + rub + ' ₽</strong> и <strong>' + fox + ' Корсов</strong> · Спишется: <strong>' + splitText + '</strong></div>';
+      '<div style="font-size:17px;font-weight:800;color:#fff;margin-bottom:8px;">' + g.title + (selectedCopies > 1 ? ' <span style="color:#f58220;">(×' + selectedCopies + ' шт.)</span>' : '') + '</div>' +
+      '<div style="display:flex;justify-content:space-between;font-size:13px;color:#9ca3af;"><span>Базовая стоимость:</span><strong style="color:#fff;">' + rawTotalRub + ' ₽</strong></div>' +
+      ((!effectiveOverride && disc > 0) ? '<div style="display:flex;justify-content:space-between;font-size:13px;color:#f58220;margin-top:4px;"><span>Ваша скидка (' + disc + '%):</span><strong>-' + (rawTotalRub - singleUnitPrice * selectedCopies) + ' ₽</strong></div>' : '') +
+      (packDisc > 0 ? '<div style="display:flex;justify-content:space-between;font-size:13px;color:#38bdf8;margin-top:4px;"><span>Пакетная скидка (' + packDisc + '%):</span><strong>-' + (singleUnitPrice * selectedCopies - totalAmount) + ' ₽</strong></div>' : '') +
+      '<div style="display:flex;justify-content:space-between;font-size:16px;font-weight:800;color:#fff;margin-top:8px;padding-top:8px;border-top:1px solid #262938;"><span>Итого к оплате:</span><span style="color:#10b981;">' + totalAmount + ' ₽' + (totalSavedRub > 0 ? ' <span style="font-size:11px;color:#9ca3af;font-weight:600;">(выгода ' + totalSavedRub + ' ₽)</span>' : '') + '</span></div>' +
+      '<div style="font-size:12px;color:#9ca3af;margin-top:6px;">Баланс: <strong style="color:#fff;">' + rub + ' ₽</strong> и <strong style="color:#f58220;">' + fox + ' К</strong> · Спишется: <strong style="color:#10b981;">' + splitText + '</strong></div>';
 
     const opts = [
       { cnt: 1, label: '1 шт.', sub: 'Для себя' },
@@ -5224,8 +5228,7 @@ async function openGameDetailModal(gameId, customGameObj) {
 
   function calcEditionPrice(obj, isOff) {
     if (!obj) return 0;
-    const eff = (!isOff && typeof getEffectiveGamePrice === 'function') ? getEffectiveGamePrice(obj) : obj.price;
-    return (eff < obj.price) ? eff : Math.round(eff * (100 - userDisc) / 100);
+    return (!isOff && typeof getEffectiveGamePrice === 'function') ? getEffectiveGamePrice(obj) : obj.price;
   }
 
   const hasBothModes = Boolean(onlineObj && offlineObj);
@@ -5588,12 +5591,16 @@ async function handleOfflineBuyClick(offId) {
     const useRub = totalAmount - useFox;
     const splitText = (useFox > 0 && useRub > 0) ? (useFox + ' Корсов + ' + useRub + ' ₽') : (useFox > 0 ? (useFox + ' Корсов') : (useRub + ' ₽'));
 
+    const rawOffRub = g.price * selectedOffCopies;
+    const savedOffRub = Math.max(0, rawOffRub - totalAmount);
     titleBox.innerHTML =
       '<div style="font-size:11px;font-weight:800;color:#38bdf8;margin-bottom:4px;">🔌 ОФЛАЙН-АККАУНТ · ГАРАНТИЯ 30 ДНЕЙ</div>' +
-      '<div style="font-size:17px;font-weight:800;color:#fff;">' + g.title + (selectedOffCopies > 1 ? ' <span style="color:#38bdf8;">(×' + selectedOffCopies + ' шт.)</span>' : '') + '</div>' +
-      '<div style="font-size:13px;color:#9ca3af;margin-top:4px;">Цена за 1 шт.: <strong>' + singleOffPrice + ' ₽</strong>' +
-      (packDisc > 0 ? ' · Скидка за подарок/компанию: <strong style="color:#10b981;">-' + packDisc + '%</strong>' : '') + '</div>' +
-      '<div style="font-size:12px;color:#10b981;margin-top:6px;">Спишется с кошелька: <strong>' + splitText + '</strong></div>';
+      '<div style="font-size:17px;font-weight:800;color:#fff;margin-bottom:8px;">' + g.title + (selectedOffCopies > 1 ? ' <span style="color:#38bdf8;">(×' + selectedOffCopies + ' шт.)</span>' : '') + '</div>' +
+      '<div style="display:flex;justify-content:space-between;font-size:13px;color:#9ca3af;"><span>Базовая стоимость:</span><strong style="color:#fff;">' + rawOffRub + ' ₽</strong></div>' +
+      (disc > 0 ? '<div style="display:flex;justify-content:space-between;font-size:13px;color:#f58220;margin-top:4px;"><span>Ваша скидка (' + disc + '%):</span><strong>-' + (rawOffRub - singleOffPrice * selectedOffCopies) + ' ₽</strong></div>' : '') +
+      (packDisc > 0 ? '<div style="display:flex;justify-content:space-between;font-size:13px;color:#38bdf8;margin-top:4px;"><span>Пакетная скидка (' + packDisc + '%):</span><strong>-' + (singleOffPrice * selectedOffCopies - totalAmount) + ' ₽</strong></div>' : '') +
+      '<div style="display:flex;justify-content:space-between;font-size:16px;font-weight:800;color:#fff;margin-top:8px;padding-top:8px;border-top:1px solid #262938;"><span>Итого к оплате:</span><span style="color:#10b981;">' + totalAmount + ' ₽' + (savedOffRub > 0 ? ' <span style="font-size:11px;color:#9ca3af;font-weight:600;">(выгода ' + savedOffRub + ' ₽)</span>' : '') + '</span></div>' +
+      '<div style="font-size:12px;color:#9ca3af;margin-top:6px;">Баланс: <strong style="color:#fff;">' + rub + ' ₽</strong> и <strong style="color:#f58220;">' + fox + ' К</strong> · Спишется: <strong style="color:#10b981;">' + splitText + '</strong></div>';
 
     const opts = [
       { cnt: 1, label: '1 шт.', sub: 'Для себя' },
