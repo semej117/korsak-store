@@ -108,7 +108,7 @@
   var BUBBLE_OUT = 'align-self:flex-start;max-width:84%;background:linear-gradient(160deg,#1d2030 0%,#161926 100%);border:1px solid #2b3044;color:#e5e7eb;padding:11px 15px;border-radius:14px 14px 14px 4px;font-size:14px;line-height:1.5;white-space:pre-wrap;word-break:break-word;box-shadow:0 4px 14px rgba(0,0,0,0.25);';
   var NOTE_CSS = 'align-self:center;max-width:90%;color:#9ca3af;font-size:12px;text-align:center;padding:4px 8px;';
   var BTN_CSS = 'display:inline-block;padding:8px 14px;background:#f58220;color:#111;border:none;border-radius:9px;font-weight:700;font-size:13px;cursor:pointer;text-decoration:none;';
-  var ATTACH_CSS = 'padding:12px 14px;background:#11131a;border:1px solid #262938;border-radius:10px;color:#fff;font-size:16px;cursor:pointer;';
+  var ATTACH_CSS = 'padding:10px 12px;background:#11131a;border:1px solid #262938;border-radius:10px;color:#fff;font-size:16px;cursor:pointer;flex-shrink:0;box-sizing:border-box;';
 
   function el(tag, css, text) {
     var e = document.createElement(tag);
@@ -430,13 +430,30 @@
 
     if (form) {
       form.onsubmit = onSubmit;
+      form.style.cssText = 'display:flex;align-items:center;gap:6px;padding:8px 10px;background:#12141d;width:100%;max-width:100%;box-sizing:border-box;overflow:hidden;';
+      input.style.cssText = 'flex:1 1 auto;min-width:0;width:100%;padding:10px 12px;background:#11131a;border:1px solid #262938;border-radius:10px;color:#fff;font-size:16px;outline:none;box-sizing:border-box;';
+      var subBtn = form.querySelector('button[type="submit"]');
+      if (subBtn) {
+        subBtn.style.flexShrink = '0';
+        subBtn.style.padding = '10px 14px';
+        subBtn.style.boxSizing = 'border-box';
+      }
+      var chatTabEl = document.getElementById('tab-chat');
+      if (chatTabEl) {
+        chatTabEl.style.maxWidth = '100%';
+        chatTabEl.style.overflowX = 'hidden';
+        chatTabEl.style.boxSizing = 'border-box';
+      }
+      box.style.overflowX = 'hidden';
+      box.style.boxSizing = 'border-box';
+
       var chatModeState = lsGet('korsak_chat_mode') || 'ai';
 
-      var modeBar = el('div', 'padding:8px 14px 4px;background:#12141d;border-top:1px solid #222634;');
-      var modeSwitchBtn = el('button', 'width:100%;padding:9px 14px;border-radius:10px;font-size:13px;font-weight:800;cursor:pointer;transition:0.15s;display:flex;align-items:center;justify-content:center;gap:8px;');
+      var modeBar = el('div', 'padding:8px 10px 4px;background:#12141d;border-top:1px solid #222634;width:100%;box-sizing:border-box;');
+      var modeSwitchBtn = el('button', 'width:100%;padding:9px 12px;border-radius:10px;font-size:13px;font-weight:800;cursor:pointer;transition:0.15s;display:flex;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;');
       modeSwitchBtn.type = 'button';
 
-      var chipsBar = el('div', 'display:flex;gap:6px;overflow-x:auto;padding:6px 14px 8px;background:#12141d;scrollbar-width:none;');
+      var chipsBar = el('div', 'display:flex;gap:6px;overflow-x:auto;padding:6px 10px 8px;background:#12141d;scrollbar-width:none;width:100%;max-width:100%;box-sizing:border-box;');
       var quickChips = [
         '🎮 Посоветуй игру',
         '📱 Как войти по QR?',
