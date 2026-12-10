@@ -48,16 +48,29 @@
   }
 
   function contact() {
-    var keys = ['korsak_active_user', 'korsak_user', 'korsak_profile', 'ks_user'];
-    for (var i = 0; i < keys.length; i++) {
-      try {
-        var u = JSON.parse(lsGet(keys[i]) || 'null');
-        if (u && (u.id || u.tg_username || u.email)) {
-          var tag = u.tg_username || u.email || '';
-          return String(u.id ? (u.id + (tag ? ' | ' + tag : '')) : tag).slice(0, 85);
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        var val = localStorage.getItem(k) || '';
+        if (!val || k === 'korsak_chat_token' || k === 'korsak_chat_mode') continue;
+        if (val.charAt(0) === '{') {
+          try {
+            var u = JSON.parse(val);
+            if (u && (u.id || u.tg_username || u.email)) {
+              var tag = u.tg_username || u.email || '';
+              return String(u.id ? (u.id + (tag ? ' | ' + tag : '')) : tag).slice(0, 85);
+            }
+          } catch (e2) {}
+        } else if (/^(tg_|email_)[^\s]{3,}/.test(val)) {
+          return val.slice(0, 85);
         }
-      } catch (e) {}
-    }
+      }
+      var hdr = document.querySelector('header, nav, .header, #user-btn, .user-pill');
+      if (hdr) {
+        var m = (hdr.textContent || '').match(/(@[a-zA-Z0-9_]{3,}|[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/);
+        if (m) return m[1].slice(0, 85);
+      }
+    } catch (e) {}
     return '';
   }
 
