@@ -4585,6 +4585,12 @@ function renderHomeQuickResults() {
   const matches = collectGlobalStoreMatches(q).slice(0, 8);
 
   if (matches.length === 0) {
+    const easterHero = (typeof buildCatalogEasterEggCard === 'function') ? buildCatalogEasterEggCard(q) : '';
+    if (easterHero) {
+      drop.innerHTML = easterHero;
+      drop.style.display = 'block';
+      return;
+    }
     const safeQ = inp.value.trim().replace(/</g, '&lt;').replace(/>/g, '&gt;');
     drop.innerHTML = '<div onclick="submitHomeHeroSearch(event)" style="padding: 12px; font-size: 13px; color: #d1d5db; text-align: center; cursor: pointer; border-radius: 10px; transition: background 0.15s;" onmouseover="this.style.background=\'#1e212b\'" onmouseout="this.style.background=\'transparent\'">Игра «<strong style="color:#fff;">' + safeQ + '</strong>» не найдена в списке — <span style="color:#f58220;font-weight:700;text-decoration:underline;">нажмите «Найти», чтобы заказать её в чате →</span></div>';
     drop.style.display = 'block';
@@ -4649,6 +4655,15 @@ function submitHomeHeroSearch(e, forcedQuery) {
   const matches = collectGlobalStoreMatches(ql);
 
   if (!matches.length) {
+    if (typeof buildCatalogEasterEggCard === 'function' && buildCatalogEasterEggCard(ql)) {
+      switchHubTab('steam');
+      currentFilter = 'all';
+      currentSearch = q;
+      const catSearch = document.getElementById('searchInput');
+      if (catSearch) catSearch.value = q;
+      renderGames();
+      return;
+    }
     switchHubTab('chat');
     const chatInp = document.getElementById('korsakChatInput');
     if (chatInp) {
