@@ -245,6 +245,9 @@
       }
     }
     if (!mine && m.buttons && m.buttons.length) renderButtons(wrap, m);
+    if (m.body && typeof window.syncKorsakChatModeFromMsg === 'function') {
+      window.syncKorsakChatModeFromMsg(m.body);
+    }
     box.appendChild(wrap);
     return true;
   }
@@ -396,7 +399,13 @@
 
     if (form) {
       form.onsubmit = onSubmit;
-      var chipsBar = el('div', 'display:flex;gap:6px;overflow-x:auto;padding:8px 14px;background:#12141d;border-top:1px solid #222634;scrollbar-width:none;');
+      var chatModeState = lsGet('korsak_chat_mode') || 'ai';
+
+      var modeBar = el('div', 'padding:8px 14px 4px;background:#12141d;border-top:1px solid #222634;');
+      var modeSwitchBtn = el('button', 'width:100%;padding:9px 14px;border-radius:10px;font-size:13px;font-weight:800;cursor:pointer;transition:0.15s;display:flex;align-items:center;justify-content:center;gap:8px;');
+      modeSwitchBtn.type = 'button';
+
+      var chipsBar = el('div', 'display:flex;gap:6px;overflow-x:auto;padding:6px 14px 8px;background:#12141d;scrollbar-width:none;');
       var quickChips = [
         '🎮 Посоветуй игру',
         '📱 Как войти по QR?',
@@ -412,6 +421,42 @@
         };
         chipsBar.appendChild(chip);
       });
+
+      function applyModeBtnVisual(m) {
+        chatModeState = m;
+        lsSet('korsak_chat_mode', m);
+        if (m === 'human') {
+          modeSwitchBtn.style.background = 'rgba(56, 189, 248, 0.14)';
+          modeSwitchBtn.style.border = '1px solid rgba(56, 189, 248, 0.45)';
+          modeSwitchBtn.style.color = '#38bdf8';
+          modeSwitchBtn.textContent = '🤖 Вернуть ИИ-помощника';
+          chipsBar.style.display = 'none';
+        } else {
+          modeSwitchBtn.style.background = 'rgba(245, 130, 32, 0.14)';
+          modeSwitchBtn.style.border = '1px solid rgba(245, 130, 32, 0.45)';
+          modeSwitchBtn.style.color = '#f58220';
+          modeSwitchBtn.textContent = '👤 Позвать живого оператора';
+          chipsBar.style.display = 'flex';
+        }
+      }
+
+      window.syncKorsakChatModeFromMsg = function (bodyTxt) {
+        var s = String(bodyTxt || '');
+        if (s.indexOf('Чат переключён на живого оператора') !== -1) applyModeBtnVisual('human');
+        else if (s.indexOf('ИИ-помощник Korsak снова на связи') !== -1) applyModeBtnVisual('ai');
+      };
+
+      modeSwitchBtn.onclick = function () {
+        var target = (chatModeState === 'human') ? 'ai_mode:ai' : 'ai_mode:human';
+        var label = (chatModeState === 'human') ? '🤖 Вернуть ИИ-помощника' : '👤 Позвать живого оператора';
+        applyModeBtnVisual(target === 'ai_mode:human' ? 'human' : 'ai');
+        rpc('chat_send', { p_token: getToken(true), p_kind: 'action', p_text: label, p_payload: target, p_file: null, p_contact: contact() })
+          .then(pollSoon, function (err) { note(errText(err)); });
+      };
+
+      applyModeBtnVisual(chatModeState);
+      modeBar.appendChild(modeSwitchBtn);
+      form.parentNode.insertBefore(modeBar, form);
       form.parentNode.insertBefore(chipsBar, form);
     }
     window.sendDemoChatMessage = onSubmit;
