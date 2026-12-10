@@ -3940,14 +3940,14 @@ async function buyAndOpenKorsakCase(caseId) {
   const winner = rollCaseDrop(c);
   const newBalance = currentRub - useRub;
   const newBonus = currentFox - useFox;
-  const newSpent = Number(u.spent || 0) + actualPrice;
+  const newSpent = Number(u.spent || 0) + useRub;
   let openingId = '';
 
   try {
     const spendRes = await fetch(SUPABASE_URL + '/rest/v1/rpc/korsak_spend_wallet', {
       method: 'POST',
       headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ p_profile_id: u.id, p_amount: actualPrice, p_add_spent: actualPrice, p_clear_coupon: false, p_is_case: true, p_is_bundle: false })
+      body: JSON.stringify({ p_profile_id: u.id, p_amount: actualPrice, p_add_spent: useRub, p_clear_coupon: false, p_is_case: true, p_is_bundle: false })
     });
     if (!spendRes.ok) throw new Error('Недостаточно средств или ошибка списания');
     const walletData = await spendRes.json();
