@@ -3587,6 +3587,7 @@ const KORSAK_CASES = [
 ];
 
 const CASE_TIERS = {
+  fox: { color: '#f58220', label: '🦊 Находка дня' },
   blue: { color: '#3b82f6', label: '🔵 Обычный (30%)' },
   purple: { color: '#a855f7', label: '🟣 Редкий (40%)' },
   pink: { color: '#ec4899', label: '🩷 Эпический (20%)' },
@@ -6890,7 +6891,7 @@ async function syncUserAchievements(flags) {
 
   try {
     const [cRes, rRes] = await Promise.all([
-      fetch(SUPABASE_URL + '/rest/v1/case_openings?profile_id=eq.' + encodeURIComponent(u.id) + '&select=rarity,status', {
+      fetch(SUPABASE_URL + '/rest/v1/case_openings?profile_id=eq.' + encodeURIComponent(u.id) + '&select=case_name,rarity,status', {
         headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY }
       }),
       fetch(SUPABASE_URL + '/rest/v1/reviews?profile_id=eq.' + encodeURIComponent(u.id) + '&select=profile_id&limit=1', {
@@ -6900,12 +6901,15 @@ async function syncUserAchievements(flags) {
     const cRows = await cRes.json();
     const rRows = await rRes.json();
     if (Array.isArray(cRows)) {
+      const realCases = cRows.filter(function(x) {
+        return !String(x.case_name || '').startsWith('Тайник') && x.rarity !== 'fox';
+      });
       _achExtraStats = {
-        casesCnt: cRows.length,
-        hasRare: cRows.some(function(x) { return ['purple', 'pink', 'gold'].includes(x.rarity); }),
-        hasEpic: cRows.some(function(x) { return ['pink', 'gold'].includes(x.rarity); }),
-        hasGold: cRows.some(function(x) { return x.rarity === 'gold'; }),
-        hasSold: cRows.some(function(x) { return x.status === 'sold'; }),
+        casesCnt: realCases.length,
+        hasRare: realCases.some(function(x) { return ['purple', 'pink', 'gold'].includes(x.rarity); }),
+        hasEpic: realCases.some(function(x) { return ['pink', 'gold'].includes(x.rarity); }),
+        hasGold: realCases.some(function(x) { return x.rarity === 'gold'; }),
+        hasSold: realCases.some(function(x) { return x.status === 'sold'; }),
         hasRev: Array.isArray(rRows) && rRows.length > 0
       };
     }
