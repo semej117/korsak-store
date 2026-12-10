@@ -50,7 +50,10 @@
   function contact() {
     try {
       var u = JSON.parse(lsGet('korsak_active_user') || 'null');
-      if (u) return String(u.tg_username || u.email || '').slice(0, 80);
+      if (u) {
+        var tag = u.tg_username || u.email || '';
+        return String(u.id ? (u.id + (tag ? ' | ' + tag : '')) : tag).slice(0, 80);
+      }
     } catch (e) {}
     return '';
   }
