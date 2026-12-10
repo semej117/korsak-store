@@ -112,9 +112,19 @@
           <div><label style="font-size:12px;color:#9ca3af;">Пополнить/списать счёт (₽):</label><input type="number" id="adminAddRub" placeholder="Напр. 299 или -99"></div>
           <div><label style="font-size:12px;color:#9ca3af;">Прибавить/списать Корсы:</label><input type="number" id="adminAddBonus" placeholder="Напр. 50 или -100"></div>
           <div><label style="font-size:12px;color:#9ca3af;">Прибавить друзей (шт.):</label><input type="number" id="adminAddRefs" placeholder="Напр. 1"></div>
+          <div style="grid-column: 1 / -1;">
+            <label style="font-size:12px;color:#38bdf8;">⚡ Лимит сообщений к ИИ-помощнику (в час):</label>
+            <select id="adminAiLimitSelect" style="margin-top: 4px; border-color: rgba(56, 189, 248, 0.45);">
+              <option value="-1">Стандарт (5/ч гостям · 15/ч авторизованным)</option>
+              <option value="50">Расширенный (50 сообщений в час)</option>
+              <option value="9999">♾️ Безлимит (9999 сообщений в час — для тестов / VIP)</option>
+              <option value="0">Только локальный бот (0/ч к нейросети)</option>
+            </select>
+          </div>
         </div>
         <div class="grid2">
-          <button type="button" class="btn-main" onclick="savePlayerUpdate()">✅ Применить начисление</button>
+          <button type="button" class="btn-main" onclick="savePlayerUpdate()">✅ Применить изменения</button>
+          <button type="button" class="btn-dark" style="color:#38bdf8;border-color:rgba(56,189,248,0.45);" onclick="resetPlayerAiCounter()">🔄 Сбросить счётчик ИИ (1 ч)</button>
           <button type="button" class="btn-dark" style="color:#f87171;" onclick="clearPlayerCases()">🗑️ Очистить кейсы</button>
           <button type="button" id="adminToggleBanBtn" class="btn-dark" style="color:#fbbf24;" onclick="togglePlayerBan()">🚫 Заблокировать</button>
           <button type="button" class="btn-dark" style="color:#ef4444;" onclick="deletePlayerAccount()">❌ Удалить аккаунт</button>
@@ -217,11 +227,21 @@ async function loadPlayers() {
     rows.map(p => '<option value="' + p.id + '">' + (p.is_banned ? '🚫 ' : '') + (p.tg_username ? p.tg_username + ' | ' : '') + (p.email || p.id) + ' (Счёт: ' + (p.balance || 0) + ' ₽ | Выкуп: ' + (p.spent || 0) + ' ₽)</option>').join('');
 }
 
+function formatAiLimitBadge(lim) {
+  const v = (lim === null || lim === undefined) ? -1 : Number(lim);
+  if (v >= 9000) return '♾️ Безлимит';
+  if (v >= 0) return v + '/ч';
+  return 'Стандарт (5/15)';
+}
+
 function fillSelectedUser() {
   const p = PLAYERS.find(x => x.id === document.getElementById('adminUserSelect').value);
   const info = document.getElementById('adminCurrentStats');
   if (!p) { info.textContent = 'Выберите игрока выше.'; return; }
-  info.innerHTML = 'Выбран: <strong>' + (p.tg_username || p.email || p.id) + '</strong> • Выкуп: <strong>' + (p.spent || 0) + ' ₽</strong> • Счёт: <strong>' + (p.balance || 0) + ' ₽</strong> • Корсы: <strong>' + (p.bonus || 0) + '</strong>';
+  const curLim = (p.ai_limit === null || p.ai_limit === undefined) ? -1 : Number(p.ai_limit);
+  const limSel = document.getElementById('adminAiLimitSelect');
+  if (limSel) limSel.value = String([ -1, 50, 9999, 0 ].includes(curLim) ? curLim : -1);
+  info.innerHTML = 'Выбран: <strong>' + (p.tg_username || p.email || p.id) + '</strong> • Выкуп: <strong>' + (p.spent || 0) + ' ₽</strong> • Счёт: <strong>' + (p.balance || 0) + ' ₽</strong> • Корсы: <strong>' + (p.bonus || 0) + '</strong> • Лимит ИИ: <strong style="color:#38bdf8;">' + formatAiLimitBadge(curLim) + '</strong>';
   document.getElementById('adminToggleBanBtn').textContent = p.is_banned ? '✅ Разблокировать' : '🚫 Заблокировать';
 }
 
@@ -229,11 +249,13 @@ async function savePlayerUpdate() {
   const id = document.getElementById('adminUserSelect').value;
   const p = PLAYERS.find(x => x.id === id);
   if (!p) return;
+  const newAiLim = Number(document.getElementById('adminAiLimitSelect').value);
   const patch = {
     balance: Math.max(0, (p.balance || 0) + Number(document.getElementById('adminAddRub').value || 0)),
     spent: Math.max(0, (p.spent || 0) + Number(document.getElementById('adminAddSpent').value || 0)),
     bonus: Math.max(0, (p.bonus || 0) + Number(document.getElementById('adminAddBonus').value || 0)),
-    refs: Math.max(0, (p.refs || 0) + Number(document.getElementById('adminAddRefs').value || 0))
+    refs: Math.max(0, (p.refs || 0) + Number(document.getElementById('adminAddRefs').value || 0)),
+    ai_limit: newAiLim
   };
   const res = await fetch(SB_URL + '/rest/v1/profiles?id=eq.' + encodeURIComponent(id), {
     method: 'PATCH', headers: authHeaders({ 'Prefer': 'return=minimal' }), body: JSON.stringify(patch)
@@ -243,6 +265,21 @@ async function savePlayerUpdate() {
   await loadPlayers();
   document.getElementById('adminUserSelect').value = id;
   fillSelectedUser();
+}
+
+async function resetPlayerAiCounter() {
+  const id = document.getElementById('adminUserSelect').value;
+  if (!id) return;
+  const st = document.getElementById('adminSaveStatus');
+  st.textContent = 'Отправляем команду сброса боту...';
+  const res = await fetch(SB_URL + '/rest/v1/staff_broadcasts', {
+    method: 'POST',
+    headers: authHeaders({ 'Prefer': 'return=minimal' }),
+    body: JSON.stringify({ target: 'reset_ai_limit', message_text: id, status: 'pending' })
+  });
+  st.textContent = res.ok
+    ? '✅ Счётчик ИИ для ' + id + ' поставлен на обнуление (бот сбросит его в течение 5 сек)!'
+    : '❌ Не удалось отправить команду сброса.';
 }
 
 async function clearPlayerCases() {
