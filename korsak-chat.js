@@ -217,6 +217,9 @@
     if (rendered[m.id]) return false;
     rendered[m.id] = true;
     var mine = m.direction === 'in';
+    if (mine && m.kind === 'action' && (m.payload === 'ai_mode:human' || m.payload === 'ai_mode:ai')) {
+      return false;
+    }
     var wrap = el('div', mine ? BUBBLE_IN : BUBBLE_OUT);
     if (m.kind === 'image' && m.file_id) {
       var img = el('img', 'display:block;max-width:100%;max-height:260px;border-radius:10px;margin-bottom:6px;cursor:zoom-in;background:#0d0f15;min-width:80px;min-height:40px;');
