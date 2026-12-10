@@ -48,13 +48,16 @@
   }
 
   function contact() {
-    try {
-      var u = JSON.parse(lsGet('korsak_active_user') || 'null');
-      if (u) {
-        var tag = u.tg_username || u.email || '';
-        return String(u.id ? (u.id + (tag ? ' | ' + tag : '')) : tag).slice(0, 80);
-      }
-    } catch (e) {}
+    var keys = ['korsak_active_user', 'korsak_user', 'korsak_profile', 'ks_user'];
+    for (var i = 0; i < keys.length; i++) {
+      try {
+        var u = JSON.parse(lsGet(keys[i]) || 'null');
+        if (u && (u.id || u.tg_username || u.email)) {
+          var tag = u.tg_username || u.email || '';
+          return String(u.id ? (u.id + (tag ? ' | ' + tag : '')) : tag).slice(0, 85);
+        }
+      } catch (e) {}
+    }
     return '';
   }
 
