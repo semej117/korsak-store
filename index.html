@@ -1843,7 +1843,8 @@ body.modal-open { overflow: hidden !important; }
 
           <form onsubmit="handleEmailAuth(event)" style="display: flex; flex-direction: column; gap: 10px;">
             <input type="email" id="authEmailInput" placeholder="Ваша почта (Email)" required style="padding: 11px 14px; background: #161822; border: 1px solid #262938; border-radius: 8px; color: #fff; font-size: 14px;">
-            <input type="password" id="authPassInput" placeholder="Пароль (минимум 6 символов)" required minlength="6" style="padding: 11px 14px; background: #161822; border: 1px solid #262938; border-radius: 8px; color: #fff; font-size: 14px;">
+            <input type="password" id="authPassInput" oninput="checkRegPasswordsMatch()" placeholder="Пароль (минимум 6 символов)" required minlength="6" style="padding: 11px 14px; background: #161822; border: 1px solid #262938; border-radius: 8px; color: #fff; font-size: 14px;">
+            <input type="password" id="authPassConfirmInput" oninput="checkRegPasswordsMatch()" placeholder="Повторите пароль" minlength="6" style="display: none; padding: 11px 14px; background: #161822; border: 1px solid #262938; border-radius: 8px; color: #fff; font-size: 14px; transition: border-color 0.15s;">
             <input type="text" id="authTgInput" placeholder="Ваш Telegram @username (необязательно)" style="display: none; padding: 11px 14px; background: #161822; border: 1px solid #262938; border-radius: 8px; color: #fff; font-size: 14px;">
             <button type="submit" id="authSubmitBtn" style="padding: 12px; background: #f58220; color: #111; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 14px; margin-top: 4px;">Войти в аккаунт</button>
           </form>
@@ -2671,9 +2672,31 @@ function switchAuthMode(mode) {
   document.getElementById('authTabLoginBtn').style.color = isLogin ? '#111' : '#9ca3af';
   document.getElementById('authTabRegBtn').style.background = !isLogin ? '#f58220' : '#1c1f2e';
   document.getElementById('authTabRegBtn').style.color = !isLogin ? '#111' : '#9ca3af';
+
+  const confirmInp = document.getElementById('authPassConfirmInput');
+  if (confirmInp) {
+    confirmInp.style.display = isLogin ? 'none' : 'block';
+    confirmInp.required = !isLogin;
+    confirmInp.value = '';
+    confirmInp.style.borderColor = '#262938';
+  }
+
   document.getElementById('authTgInput').style.display = isLogin ? 'none' : 'block';
   document.getElementById('authSubmitBtn').textContent = isLogin ? 'Войти в аккаунт' : 'Создать аккаунт';
   document.getElementById('authStatusMsg').textContent = '';
+}
+
+function checkRegPasswordsMatch() {
+  if (authMode !== 'register') return true;
+  const p1 = document.getElementById('authPassInput');
+  const p2 = document.getElementById('authPassConfirmInput');
+  if (!p1 || !p2 || !p2.value) {
+    if (p2) p2.style.borderColor = '#262938';
+    return false;
+  }
+  const match = p1.value === p2.value;
+  p2.style.borderColor = match ? '#10b981' : '#ef4444';
+  return match;
 }
 
 (function initTgWidget() {
@@ -2687,10 +2710,23 @@ async function handleEmailAuth(e) {
   e.preventDefault();
   const email = document.getElementById('authEmailInput').value.trim().toLowerCase();
   const password = document.getElementById('authPassInput').value.trim();
+  const passConfirm = (document.getElementById('authPassConfirmInput')?.value || '').trim();
   const tgRaw = document.getElementById('authTgInput').value.trim();
   const statusEl = document.getElementById('authStatusMsg');
 
   if (!email || !password) return;
+
+  if (authMode === 'register' && password !== passConfirm) {
+    const p2 = document.getElementById('authPassConfirmInput');
+    if (p2) {
+      p2.style.borderColor = '#ef4444';
+      p2.focus();
+    }
+    statusEl.style.color = '#ef4444';
+    statusEl.textContent = '❌ Пароли не совпадают! Проверьте ввод.';
+    return;
+  }
+
   statusEl.style.color = '#f58220';
   statusEl.textContent = 'Отправка запроса...';
 
@@ -5869,6 +5905,7 @@ const KORSAK_PLACEHOLDERS_EN = {
   "korsakChatInput": "Write a message or attach a screenshot (📎)...",
   "authEmailInput": "Your Email",
   "authPassInput": "Password (min 6 characters)",
+  "authPassConfirmInput": "Repeat password",
   "userPromoCodeInput": "Enter promo code..."
 };
 
