@@ -433,16 +433,24 @@ async function loadStaffAnalytics() {
       const uHash = Math.abs(h);
       let targetGameId = (uHash % 187) + 1;
       let gameTitleStr = '';
+      const staffOnlineMap = {};
+      const staffOfflineMap = {};
       try {
         const idxHtml = await (await fetch('index.html?v=' + Date.now())).text();
         const mArr = idxHtml.match(/const GAMES = (\[[\s\S]*?\]);/);
         if (mArr && mArr[1]) {
           const gList = JSON.parse(mArr[1]);
+          gList.forEach(function(item) { staffOnlineMap[String(item.id)] = item; });
           const targetObj = gList[uHash % gList.length];
           if (targetObj) {
             targetGameId = targetObj.id;
             gameTitleStr = ' (' + targetObj.title + ')';
           }
+        }
+        const mOffArr = idxHtml.match(/var OFFLINE_GAMES = (\[[\s\S]*?\]);/);
+        if (mOffArr && mOffArr[1]) {
+          const offList = JSON.parse(mOffArr[1]);
+          offList.forEach(function(item) { staffOfflineMap[String(item.id)] = item; });
         }
       } catch (e) {}
       const spotNames = ['внутри спойлера «📋 Условия использования»', 'в правом углу тегов «Жанры»', 'в самом конце ленты скриншотов', 'в левом нижнем углу плашки «Купить»'];
@@ -500,13 +508,45 @@ async function loadStaffAnalytics() {
         '<div style="display:flex;justify-content:space-between;"><span style="color:#10b981;">● Кейсы удачи</span><strong>' + casesSum.toLocaleString('ru-RU') + ' ₽ (' + pCase + '%)</strong></div>' +
       '</div>';
 
+    function formatWishEntryLabel(rawKey) {
+      const s = String(rawKey || '');
+      const sep = s.indexOf(':');
+      if (sep === -1) return '<strong>' + s + '</strong>';
+      const mode = s.slice(0, sep);
+      const idPart = s.slice(sep + 1);
+      if (mode === 'epic') {
+        return '<strong>' + decodeURIComponent(idPart) + '</strong> <span style="font-size:10px;padding:2px 6px;border-radius:5px;background:rgba(168,85,247,0.16);color:#c084fc;font-weight:800;">⚡ Epic</span>';
+      }
+      if (mode === 'offline') {
+        const gOff = staffOfflineMap[idPart] || staffOnlineMap[idPart];
+        const title = gOff ? gOff.title : ('Игра #' + idPart);
+        const priceStr = (staffOfflineMap[idPart] && staffOfflineMap[idPart].price) ? (' · ' + staffOfflineMap[idPart].price + ' ₽') : '';
+        return '<strong>' + title + '</strong> <span style="font-size:10px;padding:2px 6px;border-radius:5px;background:rgba(56,189,248,0.16);color:#38bdf8;font-weight:800;">🔌 Офлайн' + priceStr + '</span>';
+      }
+      const gOn = staffOnlineMap[idPart] || staffOfflineMap[idPart];
+      const title = gOn ? gOn.title : ('Игра #' + idPart);
+      const priceStr = (staffOnlineMap[idPart] && staffOnlineMap[idPart].price) ? (' · ' + staffOnlineMap[idPart].price + ' ₽') : '';
+      return '<strong>' + title + '</strong> <span style="font-size:10px;padding:2px 6px;border-radius:5px;background:rgba(245,130,32,0.16);color:#f58220;font-weight:800;">🎮 Онлайн' + priceStr + '</span>';
+    }
+
     const wishCounts = {};
+    const wishUsers = {};
     PLAYERS.forEach(function(u) {
-      if (Array.isArray(u.wishlist)) u.wishlist.forEach(function(wKey) { wishCounts[wKey] = (wishCounts[wKey] || 0) + 1; });
+      if (Array.isArray(u.wishlist)) {
+        const who = u.tg_username || u.email || u.id;
+        u.wishlist.forEach(function(wKey) {
+          wishCounts[wKey] = (wishCounts[wKey] || 0) + 1;
+          if (!wishUsers[wKey]) wishUsers[wKey] = [];
+          wishUsers[wKey].push(who);
+        });
+      }
     });
-    const topWish = Object.keys(wishCounts).map(function(k) { return { key: k, cnt: wishCounts[k] }; }).sort(function(a, b) { return b.cnt - a.cnt; }).slice(0, 10);
+    const topWish = Object.keys(wishCounts).map(function(k) { return { key: k, cnt: wishCounts[k], users: wishUsers[k] || [] }; }).sort(function(a, b) { return b.cnt - a.cnt; }).slice(0, 10);
     document.getElementById('anTopWishlistBox').innerHTML = topWish.length
-      ? topWish.map(function(w, i) { return '<div style="display:flex;justify-content:space-between;background:#161822;padding:6px 10px;border-radius:7px;"><span>' + (i + 1) + '. <strong>' + w.key + '</strong></span><span style="color:#f43f5e;font-weight:800;">❤️ ' + w.cnt + ' чел.</span></div>'; }).join('')
+      ? topWish.map(function(w, i) {
+          const tipUsers = 'В вишлисте у: ' + w.users.join(', ');
+          return '<div title="' + tipUsers.replace(/"/g, '&quot;') + '" style="display:flex;justify-content:space-between;align-items:center;gap:8px;background:#161822;padding:7px 10px;border-radius:7px;"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + (i + 1) + '. ' + formatWishEntryLabel(w.key) + '</span><span style="color:#f43f5e;font-weight:800;flex-shrink:0;">❤️ ' + w.cnt + ' чел.</span></div>';
+        }).join('')
       : '<div style="color:#6b7280;">Вишлисты пока пусты</div>';
 
     const topSales = Object.values(salesMap).sort(function(a, b) { return b.cnt - a.cnt || b.sum - a.sum; }).slice(0, 10);
