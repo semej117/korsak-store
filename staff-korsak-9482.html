@@ -107,6 +107,7 @@
           <option value="">Загрузка списка игроков...</option>
         </select>
         <div id="adminCurrentStats" style="font-size: 13px; color: #d1d5db; background: #11131a; padding: 10px 14px; border-radius: 8px; border: 1px solid #262938;">Выберите игрока выше.</div>
+        <div id="adminPlayerTxBox" style="display: none; background: #11131a; border: 1px solid #262938; border-radius: 10px; padding: 10px 12px; max-height: 220px; overflow-y: auto;"></div>
         <div class="grid2">
           <div><label style="font-size:12px;color:#9ca3af;">Прибавить к выкупу (₽):</label><input type="number" id="adminAddSpent" placeholder="Напр. 450"></div>
           <div><label style="font-size:12px;color:#9ca3af;">Пополнить/списать счёт (₽):</label><input type="number" id="adminAddRub" placeholder="Напр. 299 или -99"></div>
@@ -243,6 +244,34 @@ function fillSelectedUser() {
   if (limSel) limSel.value = String([ -1, 50, 9999, 0 ].includes(curLim) ? curLim : -1);
   info.innerHTML = 'Выбран: <strong>' + (p.tg_username || p.email || p.id) + '</strong> • Выкуп: <strong>' + (p.spent || 0) + ' ₽</strong> • Счёт: <strong>' + (p.balance || 0) + ' ₽</strong> • Корсы: <strong>' + (p.bonus || 0) + '</strong> • Лимит ИИ: <strong style="color:#38bdf8;">' + formatAiLimitBadge(curLim) + '</strong>';
   document.getElementById('adminToggleBanBtn').textContent = p.is_banned ? '✅ Разблокировать' : '🚫 Заблокировать';
+  loadAdminPlayerTx(p.id);
+}
+
+async function loadAdminPlayerTx(pid) {
+  const box = document.getElementById('adminPlayerTxBox');
+  if (!box) return;
+  box.style.display = 'block';
+  box.innerHTML = '<div style="font-size:12px;color:#9ca3af;">⏳ Загрузка истории транзакций...</div>';
+  try {
+    const res = await fetch(SB_URL + '/rest/v1/wallet_history?profile_id=eq.' + encodeURIComponent(pid) + '&order=id.desc&limit=30', { headers: authHeaders() });
+    const rows = res.ok ? await res.json() : [];
+    if (!rows.length) {
+      box.innerHTML = '<div style="font-size:12px;color:#6b7280;">💳 История операций по кошельку этого игрока пока пуста.</div>';
+      return;
+    }
+    box.innerHTML = '<div style="font-size:11px;font-weight:800;color:#9ca3af;margin-bottom:6px;text-transform:uppercase;">📜 История операций кошелька (' + rows.length + '):</div>' +
+      rows.map(function(t) {
+        const dt = t.created_at ? new Date(t.created_at).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+        const parts = [];
+        if (t.rub_delta) parts.push('<span style="color:' + (t.rub_delta > 0 ? '#4ade80' : '#f87171') + ';font-weight:800;">' + (t.rub_delta > 0 ? '+' : '') + t.rub_delta + ' ₽</span>');
+        if (t.fox_delta) parts.push('<span style="color:#fbbf24;font-weight:800;">' + (t.fox_delta > 0 ? '+' : '') + t.fox_delta + ' К</span>');
+        return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.05);font-size:12px;">' +
+          '<div style="min-width:0;"><span style="color:#6b7280;margin-right:6px;">' + dt + '</span><span style="color:#e5e7eb;">' + t.title + '</span></div>' +
+          '<div style="flex-shrink:0;display:flex;gap:8px;">' + (parts.join(' · ') || '0 ₽') + '</div></div>';
+      }).join('');
+  } catch (e) {
+    box.innerHTML = '<div style="font-size:12px;color:#f87171;">Не удалось загрузить историю транзакций.</div>';
+  }
 }
 
 async function savePlayerUpdate() {
