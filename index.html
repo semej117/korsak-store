@@ -1881,9 +1881,14 @@ body.modal-open { overflow: hidden !important; }
       </div>
 
       <div style="display: flex; gap: 8px; margin-bottom: 18px; background: #11131a; padding: 6px; border-radius: 12px; border: 1px solid #262938; flex-wrap: wrap;">
-        <button type="button" id="profSubTabBtnOverview" onclick="switchProfileSubTab('overview')" style="flex: 1; min-width: 120px; padding: 10px 12px; background: #f58220; color: #111; border: none; border-radius: 9px; font-weight: 800; font-size: 13px; cursor: pointer;">👤 Обзор профиля</button>
-        <button type="button" id="profSubTabBtnSeason" onclick="switchProfileSubTab('season')" style="flex: 1; min-width: 135px; padding: 10px 12px; background: transparent; color: #9ca3af; border: none; border-radius: 9px; font-weight: 800; font-size: 13px; cursor: pointer;">⚡ Сезонный пропуск <span id="profSeasonLvlBadge" style="color:#38bdf8;">(Ур. 0)</span></button>
+        <button type="button" id="profSubTabBtnOverview" onclick="switchProfileSubTab('overview')" style="flex: 1; min-width: 115px; padding: 10px 12px; background: #f58220; color: #111; border: none; border-radius: 9px; font-weight: 800; font-size: 13px; cursor: pointer;">👤 Обзор</button>
+        <button type="button" id="profSubTabBtnWallet" onclick="switchProfileSubTab('wallet')" style="flex: 1; min-width: 120px; padding: 10px 12px; background: transparent; color: #9ca3af; border: none; border-radius: 9px; font-weight: 800; font-size: 13px; cursor: pointer;">💳 Кошелёк</button>
+        <button type="button" id="profSubTabBtnSeason" onclick="switchProfileSubTab('season')" style="flex: 1; min-width: 130px; padding: 10px 12px; background: transparent; color: #9ca3af; border: none; border-radius: 9px; font-weight: 800; font-size: 13px; cursor: pointer;">⚡ Сезон <span id="profSeasonLvlBadge" style="color:#38bdf8;">(Ур. 0)</span></button>
         <button type="button" id="profSubTabBtnAchievements" onclick="switchProfileSubTab('achievements')" style="flex: 1; min-width: 125px; padding: 10px 12px; background: transparent; color: #9ca3af; border: none; border-radius: 9px; font-weight: 800; font-size: 13px; cursor: pointer;">🎖 Достижения <span id="profAchTabCounter">(0/24)</span></button>
+      </div>
+
+      <div id="profSubPaneWallet" style="display: none; background: #161822; border: 1px solid #262938; border-radius: 16px; padding: 22px;">
+        <div id="korsakWalletTabContent"></div>
       </div>
 
       <div id="profSubPaneSeason" style="display: none; background: linear-gradient(155deg, #171a26 0%, #11131a 100%); border: 1.5px solid rgba(56, 189, 248, 0.45); border-radius: 16px; padding: 22px;">
@@ -1903,7 +1908,7 @@ body.modal-open { overflow: hidden !important; }
       <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin-bottom: 20px;">
         <div style="background: #161822; border: 1px solid #262938; border-radius: 14px; padding: 18px;"><div style="font-size: 12px; color: #9ca3af;">Основной счёт</div><div style="display:flex;align-items:center;justify-content:space-between;margin-top:4px;"><span id="profRubBalanceVal" style="font-size: 22px; font-weight: 800; color: #10b981;">0 ₽</span><button type="button" onclick="openTopUpModal()" style="padding:4px 10px;background:#f58220;color:#111;border:none;border-radius:6px;font-weight:800;font-size:12px;cursor:pointer;">+ Пополнить</button></div></div>
         <div style="background: #161822; border: 1px solid #262938; border-radius: 14px; padding: 18px;"><div style="font-size: 12px; color: #9ca3af;">Корсы (бонусы)</div><div style="display:flex;align-items:center;gap:6px;font-size: 22px; font-weight: 800; color: #f58220; margin-top: 4px;"><span id="profBonusVal">0</span> <img src="coin.png" alt="Корсы" style="width:20px;height:20px;object-fit:contain;" onerror="this.outerHTML='<span style=\'display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:#f58220;color:#111;font-size:11px;font-weight:900;\'>K</span>'"></div></div>
-        <div style="background: #161822; border: 1px solid #262938; border-radius: 14px; padding: 18px;"><div style="font-size: 12px; color: #9ca3af;">Сумма выкупа</div><div style="font-size: 20px; font-weight: 800; color: #fff; margin-top: 4px;"><span id="profSpentVal">0 ₽</span></div><div id="profSavedSteamVal" style="font-size: 11px; color: #10b981; font-weight: 700; margin-top: 2px;">💸 Сэкономлено ~0 ₽</div></div>
+        <div style="background: #161822; border: 1px solid #262938; border-radius: 14px; padding: 18px;"><div style="font-size: 12px; color: #9ca3af;">Сумма выкупа</div><div style="font-size: 20px; font-weight: 800; color: #fff; margin-top: 4px;"><span id="profSpentVal">0 ₽</span></div><div id="profSavedSteamVal" style="font-size: 11px; color: #10b981; font-weight: 700; margin-top: 2px;">💸 Сэкономлено ~0 ₽</div><div id="profRankProgressBox" style="margin-top: 8px;"></div></div>
         <div style="background: #161822; border: 1px solid #262938; border-radius: 14px; padding: 18px;"><div style="font-size: 12px; color: #9ca3af;">Приглашено друзей</div><div id="profRefsVal" style="font-size: 22px; font-weight: 800; color: #f58220; margin-top: 4px;">0 чел.</div></div>
       </div>
 
@@ -2957,6 +2962,25 @@ refreshBalanceWidgets();
     }
     const savedApprox = Math.max(0, Math.round(spent * (ratio - 1)));
     savedEl.textContent = '💸 Сэкономлено ~' + savedApprox.toLocaleString('ru-RU') + ' ₽';
+  }
+  const rankProgEl = document.getElementById('profRankProgressBox');
+  if (rankProgEl) {
+    let nextTier = null;
+    if (spent < 1000) nextTier = { limit: 1000, name: 'Следопыт', disc: 5 };
+    else if (spent < 3000) nextTier = { limit: 3000, name: 'Охотник', disc: 10 };
+    else if (spent < 10000) nextTier = { limit: 10000, name: 'Корсак', disc: 15 };
+
+    if (nextTier) {
+      const pct = Math.min(100, Math.round((spent / nextTier.limit) * 100));
+      const leftRub = nextTier.limit - spent;
+      rankProgEl.innerHTML =
+        '<div style="width:100%;height:6px;background:#0f1118;border-radius:999px;overflow:hidden;margin-bottom:4px;">' +
+          '<div style="width:' + pct + '%;height:100%;background:linear-gradient(90deg,#f58220,#fbbf24);border-radius:999px;"></div>' +
+        '</div>' +
+        '<div style="font-size:10px;color:#9ca3af;line-height:1.3;">До ранга <strong style="color:#f58220;">«' + nextTier.name + '» (-' + nextTier.disc + '%)</strong>: ещё <strong style="color:#fff;">' + leftRub.toLocaleString('ru-RU') + ' ₽</strong></div>';
+    } else {
+      rankProgEl.innerHTML = '<div style="font-size:10px;color:#fbbf24;font-weight:800;">👑 Максимальный ранг «Корсак» (-15%)</div>';
+    }
   }
 }
 
@@ -6771,23 +6795,29 @@ let _achExtraStats = { casesCnt: 0, hasRare: false, hasEpic: false, hasGold: fal
 function switchProfileSubTab(tab) {
   const isAch = tab === 'achievements';
   const isSea = tab === 'season';
-  const isOv = !isAch && !isSea;
+  const isWal = tab === 'wallet';
+  const isOv = !isAch && !isSea && !isWal;
 
   const btnOv = document.getElementById('profSubTabBtnOverview');
+  const btnWa = document.getElementById('profSubTabBtnWallet');
   const btnSe = document.getElementById('profSubTabBtnSeason');
   const btnAc = document.getElementById('profSubTabBtnAchievements');
   const paneOv = document.getElementById('profSubPaneOverview');
+  const paneWa = document.getElementById('profSubPaneWallet');
   const paneSe = document.getElementById('profSubPaneSeason');
   const paneAc = document.getElementById('profSubPaneAchievements');
 
   if (btnOv) { btnOv.style.background = isOv ? '#f58220' : 'transparent'; btnOv.style.color = isOv ? '#111' : '#9ca3af'; }
+  if (btnWa) { btnWa.style.background = isWal ? '#10b981' : 'transparent'; btnWa.style.color = isWal ? '#111' : '#9ca3af'; }
   if (btnSe) { btnSe.style.background = isSea ? '#38bdf8' : 'transparent'; btnSe.style.color = isSea ? '#111' : '#9ca3af'; }
   if (btnAc) { btnAc.style.background = isAch ? '#f58220' : 'transparent'; btnAc.style.color = isAch ? '#111' : '#9ca3af'; }
 
   if (paneOv) paneOv.style.display = isOv ? 'block' : 'none';
+  if (paneWa) paneWa.style.display = isWal ? 'block' : 'none';
   if (paneSe) paneSe.style.display = isSea ? 'block' : 'none';
   if (paneAc) paneAc.style.display = isAch ? 'block' : 'none';
 
+  if (isWal && typeof renderWalletHistoryTab === 'function') renderWalletHistoryTab();
   if (isAch) renderAchievementsPanel();
   if (isSea && typeof renderSeasonPassPanel === 'function') renderSeasonPassPanel();
 }
@@ -8148,6 +8178,156 @@ function buildCatalogEasterEggCard(rawQuery) {
     '<button type="button" onclick="rerollCatalogEasterWisdom(this)" style="padding: 9px 18px; background: #f58220; color: #111; border: none; border-radius: 10px; font-weight: 800; font-size: 13px; cursor: pointer;">🎲 Ещё мудрость лисички</button>' +
   '</div>';
 }
+
+// ==================== ВКЛАДКА «💳 КОШЕЛЁК» И ИСТОРИЯ ТРАНЗАКЦИЙ ====================
+let _walletFilterKind = 'all';
+let _walletCachedRows = [];
+
+async function recordWalletTransaction(profileId, kind, title, rubDelta, foxDelta) {
+  if (!profileId || !title) return;
+  try {
+    await fetch(SUPABASE_URL + '/rest/v1/wallet_history', {
+      method: 'POST',
+      headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json', 'Prefer': 'return=minimal' },
+      body: JSON.stringify({
+        profile_id: String(profileId),
+        kind: kind,
+        title: String(title).slice(0, 180),
+        rub_delta: Math.round(Number(rubDelta || 0)),
+        fox_delta: Math.round(Number(foxDelta || 0))
+      })
+    });
+  } catch (e) {}
+}
+
+function setWalletHistoryFilter(kind) {
+  _walletFilterKind = kind;
+  renderWalletHistoryListOnly();
+}
+
+function renderWalletHistoryListOnly() {
+  const listEl = document.getElementById('korsakWalletTxList');
+  if (!listEl) return;
+  document.querySelectorAll('.js-wal-filter-btn').forEach(function(b) {
+    const active = b.getAttribute('data-wkind') === _walletFilterKind;
+    b.style.background = active ? '#10b981' : '#11131a';
+    b.style.color = active ? '#111' : '#9ca3af';
+    b.style.borderColor = active ? '#10b981' : '#262938';
+  });
+  const filtered = _walletCachedRows.filter(function(r) {
+    if (_walletFilterKind === 'all') return true;
+    if (_walletFilterKind === 'topup') return r.kind === 'topup';
+    if (_walletFilterKind === 'spend') return r.kind === 'purchase' || r.kind === 'case';
+    if (_walletFilterKind === 'bonus') return r.kind === 'bonus' || r.kind === 'refund';
+    return true;
+  });
+  if (!filtered.length) {
+    listEl.innerHTML = '<div style="text-align:center;color:#6b7280;padding:24px 12px;font-size:13px;">В этом разделе пока нет операций.</div>';
+    return;
+  }
+  const kindIcons = { topup: '💳', purchase: '🎮', case: '🎲', bonus: '🪙', refund: '↩️' };
+  listEl.innerHTML = filtered.map(function(tx) {
+    const dt = tx.created_at ? new Date(tx.created_at).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+    const rDelta = Number(tx.rub_delta || 0);
+    const fDelta = Number(tx.fox_delta || 0);
+    const badges = [];
+    if (rDelta !== 0) badges.push('<span style="font-size:13px;font-weight:800;color:' + (rDelta > 0 ? '#10b981' : '#f87171') + ';">' + (rDelta > 0 ? '+' : '') + rDelta.toLocaleString('ru-RU') + ' ₽</span>');
+    if (fDelta !== 0) badges.push('<span style="font-size:13px;font-weight:800;color:#f58220;">' + (fDelta > 0 ? '+' : '') + fDelta.toLocaleString('ru-RU') + ' К</span>');
+    return '<div style="background:#11131a;border:1px solid #262938;border-radius:12px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;"><div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;"><div style="width:36px;height:36px;border-radius:10px;background:#181c28;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0;">' + (kindIcons[tx.kind] || '🧾') + '</div><div style="min-width:0;"><div style="font-size:13px;font-weight:700;color:#fff;line-height:1.35;">' + tx.title + '</div><div style="font-size:11px;color:#6b7280;margin-top:2px;">' + dt + '</div></div></div><div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">' + (badges.join('<span style="color:#374151;">·</span>') || '0 ₽') + '</div></div>';
+  }).join('');
+}
+
+async function renderWalletHistoryTab() {
+  const box = document.getElementById('korsakWalletTabContent');
+  if (!box) return;
+  let u = null;
+  try { u = JSON.parse(localStorage.getItem('korsak_active_user') || 'null'); } catch (e) {}
+  if (!u || !u.id) return;
+  box.innerHTML = '<div style="text-align:center;color:#9ca3af;padding:20px;">⏳ Загрузка истории транзакций...</div>';
+  try {
+    const res = await fetch(SUPABASE_URL + '/rest/v1/wallet_history?profile_id=eq.' + encodeURIComponent(u.id) + '&order=id.desc&limit=100', {
+      headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY }
+    });
+    _walletCachedRows = res.ok ? await res.json() : [];
+  } catch (e) { _walletCachedRows = []; }
+
+  let totalTopupRub = 0, totalSpentRub = 0, totalSpentFox = 0, totalEarnedFox = 0;
+  _walletCachedRows.forEach(function(tx) {
+    const r = Number(tx.rub_delta || 0);
+    const f = Number(tx.fox_delta || 0);
+    if (tx.kind === 'topup' && r > 0) totalTopupRub += r;
+    if ((tx.kind === 'purchase' || tx.kind === 'case') && r < 0) totalSpentRub += Math.abs(r);
+    if ((tx.kind === 'purchase' || tx.kind === 'case') && f < 0) totalSpentFox += Math.abs(f);
+    if (f > 0) totalEarnedFox += f;
+  });
+
+  box.innerHTML =
+    '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px;"><div><h3 style="color:#fff;font-size:19px;margin:0;">💳 Кошелёк и детализация операций</h3><div style="font-size:12px;color:#9ca3af;margin-top:3px;">Полная история зачислений, покупок игр, кейсов и списания Корсов</div></div><div style="display:flex;gap:8px;"><button type="button" onclick="renderWalletHistoryTab()" style="padding:8px 12px;background:#1e2230;color:#d1d5db;border:1px solid #2e3346;border-radius:9px;font-size:12px;font-weight:700;cursor:pointer;">🔄 Обновить</button><button type="button" onclick="openTopUpModal()" style="padding:8px 14px;background:#f58220;color:#111;border:none;border-radius:9px;font-size:12px;font-weight:800;cursor:pointer;">+ Пополнить</button></div></div>' +
+    '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:16px;"><div style="background:#11131a;border:1px solid #262938;border-radius:12px;padding:12px;"><div style="font-size:11px;color:#9ca3af;">Текущий остаток</div><div style="font-size:17px;font-weight:800;color:#10b981;margin-top:3px;">' + (u.balance || 0) + ' ₽ · <span style="color:#f58220;">' + (u.bonus || 0) + ' К</span></div></div><div style="background:#11131a;border:1px solid #262938;border-radius:12px;padding:12px;"><div style="font-size:11px;color:#9ca3af;">Пополнено (по истории)</div><div style="font-size:17px;font-weight:800;color:#4ade80;margin-top:3px;">+' + totalTopupRub.toLocaleString('ru-RU') + ' ₽</div></div><div style="background:#11131a;border:1px solid #262938;border-radius:12px;padding:12px;"><div style="font-size:11px;color:#9ca3af;">Потрачено на покупки/кейсы</div><div style="font-size:17px;font-weight:800;color:#fff;margin-top:3px;">' + totalSpentRub.toLocaleString('ru-RU') + ' ₽ · <span style="color:#f58220;">' + totalSpentFox.toLocaleString('ru-RU') + ' К</span></div></div><div style="background:#11131a;border:1px solid #262938;border-radius:12px;padding:12px;"><div style="font-size:11px;color:#9ca3af;">Получено Корсов</div><div style="font-size:17px;font-weight:800;color:#f58220;margin-top:3px;">+' + totalEarnedFox.toLocaleString('ru-RU') + ' К</div></div></div>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;"><button type="button" class="js-wal-filter-btn" data-wkind="all" onclick="setWalletHistoryFilter(\'all\')" style="padding:7px 12px;border-radius:8px;border:1px solid #262938;font-size:12px;font-weight:700;cursor:pointer;">Все (' + _walletCachedRows.length + ')</button><button type="button" class="js-wal-filter-btn" data-wkind="topup" onclick="setWalletHistoryFilter(\'topup\')" style="padding:7px 12px;border-radius:8px;border:1px solid #262938;font-size:12px;font-weight:700;cursor:pointer;">💳 Пополнения</button><button type="button" class="js-wal-filter-btn" data-wkind="spend" onclick="setWalletHistoryFilter(\'spend\')" style="padding:7px 12px;border-radius:8px;border:1px solid #262938;font-size:12px;font-weight:700;cursor:pointer;">🎮 Покупки и кейсы</button><button type="button" class="js-wal-filter-btn" data-wkind="bonus" onclick="setWalletHistoryFilter(\'bonus\')" style="padding:7px 12px;border-radius:8px;border:1px solid #262938;font-size:12px;font-weight:700;cursor:pointer;">🪙 Бонусы и возвраты</button></div>' +
+    '<div id="korsakWalletTxList" style="display:flex;flex-direction:column;gap:8px;"></div>';
+
+  renderWalletHistoryListOnly();
+}
+
+const _prevSendChatWallet = sendTextToKorsakChat;
+sendTextToKorsakChat = function(txt) {
+  try {
+    const u = JSON.parse(localStorage.getItem('korsak_active_user') || 'null');
+    if (u && u.id && typeof txt === 'string') {
+      const mSplit = txt.match(/\[списано:\s*(\d+)\s*Корсов\s*\+\s*(\d+)\s*₽\]/);
+      if (mSplit && (txt.startsWith('✅ Оплатил игру') || txt.startsWith('✅ Оплатил корзину'))) {
+        const mTitle = txt.match(/«([^»]+)»/);
+        recordWalletTransaction(u.id, 'purchase', mTitle ? ('Покупка: ' + mTitle[1]) : 'Оплата корзины игр', -Number(mSplit[2] || 0), -Number(mSplit[1] || 0));
+      }
+    }
+  } catch (e) {}
+  _prevSendChatWallet(txt);
+};
+
+const _prevRecCaseOpenWallet = buyAndOpenKorsakCase;
+buyAndOpenKorsakCase = async function(caseId) {
+  let uBefore = null;
+  try { uBefore = JSON.parse(localStorage.getItem('korsak_active_user') || 'null'); } catch (e) {}
+  const cObj = KORSAK_CASES.find(function(x) { return x.id === caseId; });
+  await _prevRecCaseOpenWallet(caseId);
+  try {
+    const uAfter = JSON.parse(localStorage.getItem('korsak_active_user') || 'null');
+    if (uBefore && uAfter && cObj && (Number(uBefore.balance) !== Number(uAfter.balance) || Number(uBefore.bonus) !== Number(uAfter.bonus))) {
+      recordWalletTransaction(uAfter.id, 'case', 'Кейс «' + cObj.name + '»', Number(uAfter.balance || 0) - Number(uBefore.balance || 0), Number(uAfter.bonus || 0) - Number(uBefore.bonus || 0));
+    }
+  } catch (e) {}
+};
+
+const _prevSellCaseWallet = sellKorsakCaseOpening;
+sellKorsakCaseOpening = async function(openingId, wonLabel, btnEl) {
+  const refundCoins = getCaseItemSellValue(wonLabel);
+  await _prevSellCaseWallet(openingId, wonLabel, btnEl);
+  try {
+    const u = JSON.parse(localStorage.getItem('korsak_active_user') || 'null');
+    if (u && u.id && refundCoins > 0) recordWalletTransaction(u.id, 'bonus', 'Продажа приза из кейса: ' + wonLabel, 0, refundCoins);
+  } catch (e) {}
+};
+
+const _prevClaimAchWallet = claimKorsakAchievement;
+claimKorsakAchievement = async function(achId, btnEl) {
+  const ach = KORSAK_ACHIEVEMENTS.find(function(x) { return x.id === achId; });
+  await _prevClaimAchWallet(achId, btnEl);
+  try {
+    const u = JSON.parse(localStorage.getItem('korsak_active_user') || 'null');
+    if (u && u.id && ach) recordWalletTransaction(u.id, 'bonus', 'Награда за достижение «' + ach.title + '»', 0, ach.reward);
+  } catch (e) {}
+};
+
+const _prevFoxLootWallet = claimDailySecretFoxLoot;
+claimDailySecretFoxLoot = async function(gameId, btnEl) {
+  const wasClaimed = Boolean(window._todayFoxLootClaimed);
+  await _prevFoxLootWallet(gameId, btnEl);
+  try {
+    const u = JSON.parse(localStorage.getItem('korsak_active_user') || 'null');
+    if (!wasClaimed && window._todayFoxLootClaimed && u && u.id) recordWalletTransaction(u.id, 'bonus', 'Находка дня: секретная лисичка в каталоге', 0, 10);
+  } catch (e) {}
+};
 
 checkTodayFoxLootStatus();
 initFaqCenter();
