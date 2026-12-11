@@ -178,8 +178,19 @@
   }
 
   // ---------- сообщения ----------
-  var rendered = {}, lastId = 0, unread = 0;
+  var MAX_CHAT_HISTORY = 25;
+  var rendered = {}, renderedNodes = {}, renderedOrder = [], lastId = 0, unread = 0;
   var lastSeen = parseInt(lsGet(LS_SEEN) || '0', 10) || 0;
+
+  function trimChatHistory() {
+    while (renderedOrder.length > MAX_CHAT_HISTORY) {
+      var oldId = renderedOrder.shift();
+      delete rendered[oldId];
+      var oldEl = renderedNodes[oldId];
+      if (oldEl && oldEl.parentNode) oldEl.parentNode.removeChild(oldEl);
+      delete renderedNodes[oldId];
+    }
+  }
 
   function usedSet() { try { return JSON.parse(lsGet(LS_USED) || '{}') || {}; } catch (e) { return {}; } }
   function markUsed(id) {
@@ -280,6 +291,9 @@
       window.syncKorsakChatModeFromMsg(m.body);
     }
     box.appendChild(wrap);
+    renderedNodes[m.id] = wrap;
+    renderedOrder.push(m.id);
+    trimChatHistory();
     return true;
   }
 
@@ -314,8 +328,12 @@
   function poll() {
     var token = getToken(false);
     if (!token) return Promise.resolve();
+    var isInitialLoad = (lastId === 0);
     return rpc('chat_poll', { p_token: token, p_after: lastId }).then(function (rows) {
       rows = rows || [];
+      if (isInitialLoad && rows.length > MAX_CHAT_HISTORY) {
+        rows = rows.slice(-MAX_CHAT_HISTORY);
+      }
       var added = 0, fresh = 0;
       rows.forEach(function (m) {
         if (m.id > lastId) lastId = m.id;
@@ -327,7 +345,7 @@
       if (added) scrollDown();
       if (isOpen()) { if (lastId > lastSeen) markSeen(); }
       else if (fresh) setUnread(unread + fresh);
-      return rows.length >= 100 ? poll() : null;
+      return (!isInitialLoad && rows.length >= 100) ? poll() : null;
     });
   }
 
