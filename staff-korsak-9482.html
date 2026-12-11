@@ -253,7 +253,7 @@ async function loadAdminPlayerTx(pid) {
   box.style.display = 'block';
   box.innerHTML = '<div style="font-size:12px;color:#9ca3af;">⏳ Загрузка истории транзакций...</div>';
   try {
-    const res = await fetch(SB_URL + '/rest/v1/wallet_history?profile_id=eq.' + encodeURIComponent(pid) + '&order=id.desc&limit=30', { headers: authHeaders() });
+    const res = await fetch(SB_URL + '/rest/v1/wallet_history?profile_id=eq.' + encodeURIComponent(pid) + '&order=created_at.desc,id.desc&limit=30', { headers: authHeaders() });
     const rows = res.ok ? await res.json() : [];
     if (!rows.length) {
       box.innerHTML = '<div style="font-size:12px;color:#6b7280;">💳 История операций по кошельку этого игрока пока пуста.</div>';
