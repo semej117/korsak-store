@@ -1536,7 +1536,7 @@ async function purgeOldGuestThreads() {
 
 function pingDeskActiveChatPresence() {
   const deskPane = document.getElementById('staffPaneDesk');
-  if (!ACCESS_TOKEN || document.hidden || !_deskActiveToken || !deskPane || deskPane.style.display === 'none') return;
+  if (!ACCESS_TOKEN || !_deskActiveToken || !deskPane || deskPane.style.display === 'none') return;
   const curMode = (_deskModesCache[_deskActiveToken] && _deskModesCache[_deskActiveToken].mode) || 'ai';
   fetch(SB_URL + '/rest/v1/site_chat_modes?on_conflict=chat_token', {
     method: 'POST',
@@ -1544,17 +1544,27 @@ function pingDeskActiveChatPresence() {
     body: JSON.stringify({
       chat_token: _deskActiveToken,
       mode: curMode,
-      desk_viewing_until: new Date(Date.now() + 12000).toISOString()
+      desk_viewing_until: new Date(Date.now() + 25000).toISOString()
     })
   }).catch(function() {});
 }
 
+window.addEventListener('beforeunload', function() {
+  if (!ACCESS_TOKEN || !_deskActiveToken) return;
+  fetch(SB_URL + '/rest/v1/site_chat_modes?chat_token=eq.' + encodeURIComponent(_deskActiveToken), {
+    method: 'PATCH',
+    keepalive: true,
+    headers: authHeaders({ 'Prefer': 'return=minimal' }),
+    body: JSON.stringify({ desk_viewing_until: null })
+  }).catch(function() {});
+});
+
 setInterval(function() {
-  if (ACCESS_TOKEN && !document.hidden) {
-    loadDeskThreads(false);
+  if (ACCESS_TOKEN) {
+    if (!document.hidden) loadDeskThreads(false);
     pingDeskActiveChatPresence();
   }
-}, 3500);
+}, 4000);
 
 initStaffApp();
 </script>
