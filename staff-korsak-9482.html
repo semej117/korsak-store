@@ -105,7 +105,7 @@
           <div id="deskTemplatesBar" style="display: none; padding: 8px 12px; background: #12141d; border-top: 1px solid #262938; gap: 6px; overflow-x: auto;">
             <button type="button" class="desk-tpl-chip" onclick="sendDeskQuickText('📱 Пожалуйста, пришлите свежий QR-код для входа в Steam:\n1. Откройте клиент Steam на ПК (если старый код истёк — нажмите «Обновить QR-код»).\n2. Отправьте чёткий скриншот или фото QR-кода прямо в этот чат (кнопка 📎) — сразу подтвержу вход!')">📱 Запросить QR</button>
             <button type="button" class="desk-tpl-chip" onclick="sendDeskQuickText('⏳ Ваш заказ принят в работу! Подготавливаю аккаунт — в течение 5–30 минут напишу сюда и запрошу QR-код для входа.')">⏳ В работе (5–30 мин)</button>
-            <button type="button" class="desk-tpl-chip" onclick="sendDeskQuickText('🔌 Инструкция по Офлайн-режиму:\n1. Дождитесь полной загрузки игры в Steam (НЕ запускайте игру при включённом интернете!).\n2. Сразу после скачивания нажмите в левом верхнем углу «Steam → Перейти в автономный режим».\n3. Запускайте игру только в автономном режиме. Гарантия на вход — 30 дней 🦊')">🔌 Инструкция Офлайн</button>
+            <button type="button" class="desk-tpl-chip" onclick="sendDeskQuickText('🔌 Инструкция по Офлайн-режиму:\n1. Дождитесь полной загрузки игры в Steam (НЕ запускайте игру при включённом онлайне!).\n2. Сразу после скачивания нажмите в левом верхнем углу «Steam → Перейти в автономный режим».\n3. Запускайте игру только в автономном режиме. Гарантия на поддержку по товару — 30 дней 🦊')">🔌 Инструкция Офлайн</button>
             <button type="button" class="desk-tpl-chip" onclick="sendDeskQuickText('🎮 Заказ выдан! Приятной игры 🦊\n\nЧтобы доступ сохранился навсегда:\n🚫 не меняйте пароль, почту, ник и регион\n🚫 не привязывайте карты и не пополняйте баланс\n🚫 не используйте читы и SAM\n\nЕсли переустановите Windows — просто напишите сюда, повторный вход бесплатно!')">🎮 Выдано + Правила</button>
             <button type="button" class="desk-tpl-chip" onclick="sendDeskQuickText('🔄 Код QR в Steam обновляется каждые 2 минуты и уже истёк. Нажмите «Обновить QR-код» в окне входа Steam и пришлите свежий скриншот сюда!')">🔄 QR истёк</button>
           </div>
@@ -114,7 +114,7 @@
           <form id="deskReplyForm" onsubmit="submitDeskMessage(event)" style="display: none; padding: 10px 12px; background: #161822; border-top: 1px solid #262938; gap: 8px; align-items: center;">
             <input type="file" id="deskPhotoInput" accept="image/*" style="display: none;" onchange="sendDeskImageFile(event)">
             <button type="button" class="btn-dark" style="padding: 10px 12px; font-size: 15px; flex-shrink: 0;" onclick="document.getElementById('deskPhotoInput').click()" title="Прикрепить скриншот / картинку">📎</button>
-            <input type="text" id="deskReplyInput" placeholder="Напишите ответ клиенту (Enter — отправить)..." autocomplete="off" style="flex: 1;">
+            <input type="text" id="deskReplyInput" oninput="notifyDeskOperatorTyping()" placeholder="Напишите ответ клиенту (Enter — отправить)..." autocomplete="off" style="flex: 1;">
             <button type="submit" class="btn-main" style="padding: 10px 18px; flex-shrink: 0;">Отправить</button>
           </form>
         </div>
@@ -1030,7 +1030,15 @@ function renderActiveDeskChat(th, forceScroll) {
   if (tplBar) tplBar.style.display = 'flex';
   if (repForm) repForm.style.display = 'flex';
 
-  const wasAtBottom = box.scrollTop + box.clientHeight >= box.scrollHeight - 40;
+  const lastMsgObj = th.messages.length ? th.messages[th.messages.length - 1] : null;
+  const renderSig = th.token + ':' + th.messages.length + ':' + (lastMsgObj ? lastMsgObj.id : 0);
+  if (!forceScroll && box.getAttribute('data-render-sig') === renderSig) {
+    return;
+  }
+  box.setAttribute('data-render-sig', renderSig);
+
+  const prevScrollTop = box.scrollTop;
+  const wasAtBottom = prevScrollTop + box.clientHeight >= box.scrollHeight - 45;
 
   box.innerHTML = th.messages.map(function(m) {
     const isOut = m.direction === 'out';
@@ -1071,6 +1079,8 @@ function renderActiveDeskChat(th, forceScroll) {
 
   if (forceScroll || wasAtBottom) {
     box.scrollTop = box.scrollHeight;
+  } else {
+    box.scrollTop = prevScrollTop;
   }
 }
 
@@ -1116,12 +1126,53 @@ async function sendDeskQuickText(text) {
   await loadDeskThreads(false);
 }
 
+let _lastDeskTypingPing = 0;
+let _deskTypingStopTimer = null;
+
+function notifyDeskOperatorTyping() {
+  if (!_deskActiveToken || !ACCESS_TOKEN) return;
+  const val = (document.getElementById('deskReplyInput')?.value || '').trim();
+  if (!val) {
+    clearDeskOperatorTyping();
+    return;
+  }
+  const nowMs = Date.now();
+  if (nowMs - _lastDeskTypingPing >= 2400) {
+    _lastDeskTypingPing = nowMs;
+    fetch(SB_URL + '/rest/v1/site_chat_typing?on_conflict=chat_token', {
+      method: 'POST',
+      headers: authHeaders({ 'Prefer': 'resolution=merge-duplicates,return=minimal' }),
+      body: JSON.stringify({
+        chat_token: _deskActiveToken,
+        actor: 'staff',
+        updated_at: new Date().toISOString()
+      })
+    }).catch(function() {});
+  }
+  if (_deskTypingStopTimer) clearTimeout(_deskTypingStopTimer);
+  _deskTypingStopTimer = setTimeout(clearDeskOperatorTyping, 4500);
+}
+
+function clearDeskOperatorTyping() {
+  if (_deskTypingStopTimer) {
+    clearTimeout(_deskTypingStopTimer);
+    _deskTypingStopTimer = null;
+  }
+  _lastDeskTypingPing = 0;
+  if (!_deskActiveToken || !ACCESS_TOKEN) return;
+  fetch(SB_URL + '/rest/v1/site_chat_typing?chat_token=eq.' + encodeURIComponent(_deskActiveToken), {
+    method: 'DELETE',
+    headers: authHeaders({ 'Prefer': 'return=minimal' })
+  }).catch(function() {});
+}
+
 async function submitDeskMessage(e) {
   e.preventDefault();
   const inp = document.getElementById('deskReplyInput');
   const txt = (inp ? inp.value : '').trim();
   if (!txt || !_deskActiveToken) return;
   inp.value = '';
+  clearDeskOperatorTyping();
   await sendDeskQuickText(txt);
 }
 
