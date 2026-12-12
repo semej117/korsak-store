@@ -5552,6 +5552,8 @@ async function openGameDetailModal(gameId, customGameObj) {
 
       '<div id="gdPurchaseBar" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; background: linear-gradient(90deg, #181c28 0%, #131620 100%); border: 1px solid #2e3346; border-radius: 12px; padding: 14px 18px;"></div>' +
 
+      '<div id="gdRelatedGamesBox" style="background: #11131a; border: 1px solid #262938; border-radius: 12px; padding: 14px;"></div>' +
+
       '<details style="background: #0f1118; border: 1px solid #262938; border-radius: 10px; padding: 10px 14px; cursor: pointer;">' +
         '<summary style="font-size: 12px; font-weight: 700; color: #9ca3af; user-select: none;">📋 Условия использования и правила аренды Korsak (нажмите, чтобы раскрыть)</summary>' +
         '<div style="margin-top: 8px; padding-top: 8px; border-top: 1px solid #222634; font-size: 12px; color: #9ca3af; line-height: 1.55;">' +
@@ -5592,6 +5594,8 @@ async function openGameDetailModal(gameId, customGameObj) {
         '<button type="button" onclick="toggleKorsakCartItem(\'' + cartKey + '\'); this.textContent = korsakCartIds.includes(\'' + cartKey + '\') ? \'✓ В корзине\' : \'🛒 В корзину\';" class="btn btn-outline" style="padding: 9px 14px; font-size: 13px;">' + (inCart ? '✓ В корзине' : '🛒 В корзину') + '</button>' +
         '<button type="button" onclick="closeGameDetailModal(); ' + (actuallyOff ? 'handleOfflineBuyClick(' : 'handleCatalogBuyClick(') + activeObj.id + ');" class="btn" style="padding: 9px 18px; font-size: 14px; font-weight: 800; background: ' + (actuallyOff ? '#38bdf8' : '#f58220') + '; color: #111;">⚡ Купить</button>' +
       '</div>';
+
+    renderRelatedGamesInModal(activeObj, actuallyOff);
   };
 
   window.switchGameDetailEdition(initialOffline);
@@ -5600,6 +5604,72 @@ async function openGameDetailModal(gameId, customGameObj) {
   }
   modal.classList.add('open');
   loadSteamMediaForModal(g, coverUrl);
+}
+
+function renderRelatedGamesInModal(curGame, isOffline) {
+  const box = document.getElementById('gdRelatedGamesBox');
+  if (!box || !curGame) return;
+
+  const pool = isOffline ? (typeof OFFLINE_GAMES !== 'undefined' ? OFFLINE_GAMES : []) : (typeof GAMES !== 'undefined' ? GAMES : []);
+  const vrIds =;
+  const coopIds =;
+
+  const curIsVr = Boolean(curGame.vr) || vrIds.includes(curGame.id);
+  const curIsCoop = coopIds.includes(curGame.id);
+  const curWords = curGame.title.toLowerCase().split(/[\s:–-]+/).filter(function(w) { return w.length >= 4; });
+
+  const scored = pool.filter(function(item) { return item.id !== curGame.id; }).map(function(item) {
+    let score = 0;
+    const itemIsVr = Boolean(item.vr) || vrIds.includes(item.id);
+    const itemIsCoop = coopIds.includes(item.id);
+    if (curIsVr && itemIsVr) score += 8;
+    if (curIsCoop && itemIsCoop) score += 6;
+    if (!curIsVr && !itemIsVr) score += 1;
+
+    const lowT = item.title.toLowerCase();
+    curWords.forEach(function(w) { if (lowT.includes(w)) score += 10; });
+
+    const priceDiff = Math.abs((item.price || 0) - (curGame.price || 0));
+    if (priceDiff <= 50) score += 3;
+    else if (priceDiff <= 150) score += 1;
+
+    score += Math.random() * 2.5;
+    return { item: item, score: score };
+  });
+
+  scored.sort(function(a, b) { return b.score - a.score; });
+  const picks = scored.slice(0, 3).map(function(x) { return x.item; });
+
+  if (!picks.length) {
+    box.style.display = 'none';
+    return;
+  }
+  box.style.display = 'block';
+
+  const accent = isOffline ? '#38bdf8' : '#f58220';
+  box.innerHTML =
+    '<div style="font-size: 12px; font-weight: 800; color: #fff; margin-bottom: 10px; display: flex; align-items: center; gap: 6px;">' +
+      '<span>🎯 С этой игрой также смотрят</span>' +
+      '<span style="font-size: 11px; color: #6b7280; font-weight: 600;">(' + (isOffline ? 'офлайн-раздел' : 'бессрочная аренда') + ')</span>' +
+    '</div>' +
+    '<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px;">' +
+      picks.map(function(p) {
+        const pImg = p.img ? p.img : (STEAM_CDN + p.appid + '/header.jpg');
+        const pPrice = (!isOffline && typeof getEffectiveGamePrice === 'function') ? getEffectiveGamePrice(p) : p.price;
+        const cKey = (isOffline ? 'offline:' : 'steam:') + p.id;
+        const inCart = (typeof korsakCartIds !== 'undefined') && korsakCartIds.includes(cKey);
+        return '<div style="background: #161822; border: 1px solid #262938; border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; transition: border-color 0.15s;" onmouseover="this.style.borderColor=\'' + accent + '\'" onmouseout="this.style.borderColor=\'#262938\'">' +
+          '<div onclick="' + (isOffline ? 'openOfflineGameDetailModal(' : 'openGameDetailModal(') + p.id + ')" style="cursor: pointer;">' +
+            '<img src="' + pImg + '" alt="' + p.title + '" style="width: 100%; height: 84px; object-fit: cover; display: block;">' +
+            '<div style="padding: 8px 10px 4px; font-size: 12px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="' + p.title + '">' + p.title + '</div>' +
+          '</div>' +
+          '<div style="padding: 4px 10px 8px; display: flex; justify-content: space-between; align-items: center; gap: 6px;">' +
+            '<span style="font-size: 14px; font-weight: 800; color: #10b981;">' + pPrice + ' ₽</span>' +
+            '<button type="button" onclick="toggleKorsakCartItem(\'' + cKey + '\'); this.textContent = korsakCartIds.includes(\'' + cKey + '\') ? \'✓ В корзине\' : \'+ 🛒\';" style="padding: 4px 9px; background: #1e2230; color: ' + accent + '; border: 1px solid #2e3346; border-radius: 6px; font-size: 11px; font-weight: 800; cursor: pointer;">' + (inCart ? '✓ В корзине' : '+ 🛒') + '</button>' +
+          '</div>' +
+        '</div>';
+      }).join('') +
+    '</div>';
 }
 
 async function loadSteamMediaForModal(g, coverUrl) {
