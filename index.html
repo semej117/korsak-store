@@ -5449,6 +5449,12 @@ function pickRandomCatalogGame() {
   randomCard.style.boxShadow = '0 0 0 3px rgba(245, 130, 32, 0.45), 0 18px 40px rgba(245, 130, 32, 0.35)';
   randomCard.style.transform = 'scale(1.03)';
 
+  const clickAttr = randomCard.getAttribute('onclick') || '';
+  const mId = clickAttr.match(/openGameDetailModal\((\d+)\)/);
+  if (mId && mId[1]) {
+    setTimeout(function() { openGameDetailModal(Number(mId[1])); }, 260);
+  }
+
   setTimeout(function() {
     randomCard.style.borderColor = prevBorder || '';
     randomCard.style.boxShadow = prevShadow || '';
@@ -5914,6 +5920,13 @@ function pickRandomOfflineGame() {
   randomCard.style.transition = 'all 0.3s ease';
   randomCard.style.borderColor = '#38bdf8';
   randomCard.style.boxShadow = '0 0 0 3px rgba(56, 189, 248, 0.45)';
+
+  const clickAttr = randomCard.getAttribute('onclick') || '';
+  const mId = clickAttr.match(/openOfflineGameDetailModal\((\d+)\)/);
+  if (mId && mId[1]) {
+    setTimeout(function() { openOfflineGameDetailModal(Number(mId[1])); }, 260);
+  }
+
   setTimeout(function() {
     randomCard.style.borderColor = '';
     randomCard.style.boxShadow = '';
