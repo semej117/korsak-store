@@ -1423,8 +1423,8 @@ body.modal-open { overflow: hidden !important; }
       <div class="stat-row">
         <div class="stat-icon">🎯</div>
         <div>
-          <h4>1 аккаунт = 1 игрок</h4>
-          <span>Индивидуальный доступ: никто не выкинет из сессии и не собьет сохранения.</span>
+          <h4>1 аккаунт = 1 активный игрок</h4>
+          <span>Во время игры никто не выкинет из сессии. Если надолго забросить аккаунт, доступ может быть передан другому активному игроку.</span>
         </div>
       </div>
       <div class="stat-row">
@@ -1631,7 +1631,7 @@ body.modal-open { overflow: hidden !important; }
     <p style="color: #9ca3af; max-width: 680px; margin-bottom: 28px;">Бессрочный индивидуальный доступ к аккаунтам Epic Games Store. Формат «1 аккаунт = 1 игрок», облачные сохранения и сетевая игра.</p>
     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; margin-bottom: 32px;">
       <div style="background: #161822; border: 1px solid #262938; border-radius: 14px; padding: 18px;"><div style="font-size: 22px; margin-bottom: 8px;">🔐</div><h4 style="color: #fff; margin-bottom: 6px;">Вход с кодом 2FA</h4><p style="font-size: 13px; color: #9ca3af;">В Epic Games нет QR-входа — выдаём данные для входа и одноразовый код подтверждения с почты.</p></div>
-      <div style="background: #161822; border: 1px solid #262938; border-radius: 14px; padding: 18px;"><div style="font-size: 22px; margin-bottom: 8px;">🎯</div><h4 style="color: #fff; margin-bottom: 6px;">1 аккаунт = 1 игрок</h4><p style="font-size: 13px; color: #9ca3af;">Аккаунт закрепляется только за вами — никто не выкинет во время игры.</p></div>
+      <div style="background: #161822; border: 1px solid #262938; border-radius: 14px; padding: 18px;"><div style="font-size: 22px; margin-bottom: 8px;">🎯</div><h4 style="color: #fff; margin-bottom: 6px;">1 аккаунт = 1 активный игрок</h4><p style="font-size: 13px; color: #9ca3af;">Во время игры никто не выкинет из сессии. При длительном отсутствии активности аккаунт может быть передан другому активному игроку.</p></div>
       <div style="background: #161822; border: 1px solid #262938; border-radius: 14px; padding: 18px;"><div style="font-size: 22px; margin-bottom: 8px;">🛡️</div><h4 style="color: #fff; margin-bottom: 6px;">Пожизненная гарантия</h4><p style="font-size: 13px; color: #9ca3af;">При переустановке Windows бесплатно поможем войти заново.</p></div>
     </div>
     <div style="display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 24px;">
@@ -1772,22 +1772,6 @@ body.modal-open { overflow: hidden !important; }
     </form>
   </div>
 </div>
-
-        <div class="modal-backdrop" id="korsakResetPassModal">
-          <div class="modal-box" style="max-width: 420px; border: 1.5px solid #f58220;">
-            <div class="modal-header">
-              <h3 style="color: #fff; font-size: 17px;">🔐 Новый пароль для аккаунта</h3>
-              <button class="modal-close" onclick="document.getElementById('korsakResetPassModal').classList.remove('open')">✕</button>
-            </div>
-            <form onsubmit="submitKorsakNewPassword(event)" class="modal-body" style="gap: 12px;">
-              <p style="font-size: 13px; color: #9ca3af; margin: 0;">Придумайте новый пароль (минимум 6 символов) и сохраните его:</p>
-              <input type="password" id="resetNewPassInput" placeholder="Новый пароль (от 6 символов)" required minlength="6" style="padding: 11px 14px; background: #11131a; border: 1px solid #262938; border-radius: 8px; color: #fff; font-size: 14px;">
-              <input type="password" id="resetNewPassConfirmInput" placeholder="Повторите новый пароль" required minlength="6" style="padding: 11px 14px; background: #11131a; border: 1px solid #262938; border-radius: 8px; color: #fff; font-size: 14px;">
-              <button type="submit" id="resetPassSubmitBtn" style="padding: 12px; background: #10b981; color: #111; border: none; border-radius: 8px; font-weight: 800; font-size: 14px; cursor: pointer;">Сохранить новый пароль</button>
-              <div id="resetPassStatusMsg" style="font-size: 12px; font-weight: 600;"></div>
-            </form>
-          </div>
-        </div>
 
 <div id="tab-chat" class="hub-tab-section" style="display: none; padding: 36px 0;">
   <div class="container" style="max-width: 780px;">
@@ -2307,7 +2291,7 @@ const DOCS = {
     html: `
       <p style="margin-bottom: 12px; color: #e5e7eb;"><strong>Краткая выжимка ключевых условий сервиса «Korsak» (ред. от 09.12.2026):</strong></p>
       <ul style="padding-left: 18px; margin-bottom: 18px; line-height: 1.6;">
-        <li><strong>Два формата доступа:</strong> <em>Бессрочная онлайн-аренда</em> (1 аккаунт = 1 игрок, вход по QR Steam Guard / 2FA, бесплатный повторный вход при смене ОС) и <em>Офлайн-аккаунты Steam</em> (автономный режим для одиночных игр с гарантией <strong>30 календарных дней</strong>).</li>
+        <li><strong>Два формата доступа:</strong> <em>Бессрочная онлайн-аренда</em> (1 аккаунт = 1 активный игрок, вход по QR Steam Guard / 2FA, бесплатный повторный вход при смене ОС; при длительном простое без заходов аккаунт может быть передан другому активному игроку) и <em>Офлайн-аккаунты Steam</em> (автономный режим для одиночных игр с гарантией <strong>30 календарных дней</strong>).</li>
         <li><strong>Внутренний кошелёк и «Корсы»:</strong> Основной счёт (₽) используется для оплаты заказов; «Корсы» — виртуальные бонусные баллы (1 Корс = 1 ₽), не подлежащие выводу, обналичиванию или передаче третьим лицам.</li>
         <li><strong>Кейсы удачи:</strong> цифровая услуга мгновенного розыгрыша с известными шансами (30% / 40% / 20% / 10%). После запуска рулетки возврат невозможен; приз можно забрать игрой или продать за 65% стоимости в Корсах.</li>
         <li><strong>Возвраты:</strong> при невозможности выполнить заказ (смена цены поставщика, тех. сбой) возвращаем 100% на Основной счёт в Сервисе. После успешного входа по QR/2FA возврат средств не производится.</li>
@@ -2329,7 +2313,7 @@ const DOCS = {
         <p style="margin-bottom: 12px;">Настоящий документ является официальным публичным предложением (офертой) Администрации цифрового игрового сервиса «Korsak» (далее — «Администрация») любому дееспособному физическому лицу (далее — «Пользователь») заключить соглашение о предоставлении доступа к игровым аккаунтам, цифровым позициям и интерактивным сервисам площадки на изложенных ниже условиях. Регистрация в Личном кабинете, пополнение баланса, оплата заказа или запуск кейса означают полное и безоговорочное принятие (акцепт) настоящей Оферты.</p>
         <h4 style="color: #f58220; margin: 14px 0 6px;">1. ТЕРМИНЫ И ФОРМАТЫ ЦИФРОВЫХ ТОВАРОВ</h4>
         <p><strong>1.1. Цифровой сервис «Korsak» (Сервис)</strong> — веб-платформа и сопутствующий Telegram-бот (@KorsakStoreBot), через которые осуществляется приём заказов, учёт баланса, выдача доступа и техническая поддержка Пользователей.</p>
-        <p><strong>1.2. Бессрочная онлайн-аренда (Доступ)</strong> — предоставление Пользователю индивидуального права неограниченного по времени использования игр на выделенном Аккаунте (Steam, Epic Games Store и др.) по принципу «1 аккаунт = 1 активный игрок» с сохранением сетевых функций и облачных сохранений, без перехода права собственности на сам Аккаунт.</p>
+        <p><strong>1.2. Бессрочная онлайн-аренда (Доступ)</strong> — предоставление Пользователю права использования игр на выделенном Аккаунте (Steam, Epic Games Store и др.) по принципу «1 аккаунт = 1 активный игрок» с сохранением сетевых функций и облачных сохранений, без перехода права собственности на сам Аккаунт. В случае если Пользователь прекращает активность и не заходит на Аккаунт в течение длительного времени, Администрация вправе передать доступ к данному Аккаунту другому активному Пользователю во избежание простоя (при обращении в поддержку мы поможем с повторным входом).</p>
         <p><strong>1.3. Офлайн-аккаунт (Автономный доступ)</strong> — предоставление Пользователю права загрузки лицензионной игры с Аккаунта Steam и её дальнейшего запуска строго в автономном (офлайн) режиме для одиночного прохождения с фиксированным гарантийным сроком обслуживания <strong>30 (тридцать) календарных дней</strong> с момента оплаты заказа.</p>
         <p><strong>1.4. Внутренний кошелёк и «Корсы»</strong> — учётная запись баланса Пользователя в Сервисе, состоящая из Основного счёта (учитывается в рублях РФ) и бонусного счёта («Корсы», условный расчётный эквивалент при оплате внутри Сервиса: 1 Корс = 1 ₽).</p>
         <p><strong>1.5. Кейс удачи (Рулетка)</strong> — интерактивная цифровая услуга мгновенного случайного определения игрового приза из заранее опубликованного пула позиций с фиксированными вероятностями выпадения редкостей.</p>
@@ -5557,7 +5541,7 @@ async function openGameDetailModal(gameId, customGameObj) {
       '<details style="background: #0f1118; border: 1px solid #262938; border-radius: 10px; padding: 10px 14px; cursor: pointer;">' +
         '<summary style="font-size: 12px; font-weight: 700; color: #9ca3af; user-select: none;">📋 Условия использования и правила аренды Korsak (нажмите, чтобы раскрыть)</summary>' +
         '<div style="margin-top: 8px; padding-top: 8px; border-top: 1px solid #222634; font-size: 12px; color: #9ca3af; line-height: 1.55;">' +
-          '• <strong>Бессрочная аренда:</strong> 1 аккаунт = 1 активный игрок, онлайн и облачные сохранения Steam Cloud.<br>' +
+          '• <strong>Бессрочная аренда:</strong> 1 аккаунт = 1 активный игрок (онлайн и облако Steam Cloud; при длительном отсутствии активности аккаунт может быть передан другому активному игроку).<br>' +
           '• <strong>Офлайн-доступ:</strong> автономный режим Steam для одиночных игр, гарантия на вход 30 дней.<br>' +
           '• <strong>Запреты:</strong> нельзя менять пароль, почту, ник, регион, привязывать карты, пользоваться торговой площадкой, передавать доступ третьим лицам и запускать читы / SAM.<br>' +
           '• Полный текст правил в <a href="#docs" onclick="closeGameDetailModal(); openModal(\'offer\'); return false;" style="color:#f58220;text-decoration:underline;">Оферте</a>.' +
@@ -6423,7 +6407,7 @@ const FAQ_BASE_ITEMS = [
   {
     id: 'b2', category: 'general',
     q: 'В чём главное отличие «бессрочной онлайн-аренды» от «офлайн-аккаунта» в Steam?',
-    a: 'В бессрочной аренде действует правило «1 аккаунт = 1 активный игрок»: вам доступен полноценный онлайн, кооператив с друзьями, обновления и облачные сохранения Steam Cloud навсегда. Офлайн-аккаунт стоит от 25 ₽ и предназначен для одиночного прохождения сюжетных игр в автономном режиме Steam (без сети) с гарантией на вход 30 дней.',
+    a: 'В бессрочной аренде действует правило «1 аккаунт = 1 активный игрок»: во время игры никто не мешает, вам доступен полноценный онлайн, кооператив с друзьями, обновления и облачные сохранения Steam Cloud (если долго не заходить на аккаунт, доступ может быть передан другому активному игроку, чтобы аккаунт не простаивал). Офлайн-аккаунт стоит от 25 ₽ и предназначен для одиночного прохождения сюжетных игр в автономном режиме Steam (без сети) с гарантией на вход 30 дней.',
     tags: 'отличие разница бессрочная онлайн аренда офлайн оффлайн автономный'
   },
   {
