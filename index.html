@@ -1848,7 +1848,26 @@ body.modal-open { overflow: hidden !important; }
             <input type="text" id="authTgInput" placeholder="Ваш Telegram @username (необязательно)" style="display: none; padding: 11px 14px; background: #161822; border: 1px solid #262938; border-radius: 8px; color: #fff; font-size: 14px;">
             <button type="submit" id="authSubmitBtn" style="padding: 12px; background: #f58220; color: #111; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 14px; margin-top: 4px;">Войти в аккаунт</button>
           </form>
-          <div id="authStatusMsg" style="font-size: 12px; color: #f58220; margin-top: 10px;"></div>
+          <div style="display: flex; justify-content: flex-end; margin-top: 8px;">
+            <button type="button" id="forgotPassLinkBtn" onclick="requestKorsakPasswordReset()" style="background: none; border: none; color: #9ca3af; font-size: 12px; cursor: pointer; text-decoration: underline; padding: 0;">Забыли пароль?</button>
+          </div>
+          <div id="authStatusMsg" style="font-size: 12px; color: #f58220; margin-top: 8px;"></div>
+        </div>
+
+        <div class="modal-backdrop" id="korsakResetPassModal">
+          <div class="modal-box" style="max-width: 420px; border: 1.5px solid #f58220;">
+            <div class="modal-header">
+              <h3 style="color: #fff; font-size: 17px;">🔐 Новый пароль для аккаунта</h3>
+              <button class="modal-close" onclick="document.getElementById('korsakResetPassModal').classList.remove('open')">✕</button>
+            </div>
+            <form onsubmit="submitKorsakNewPassword(event)" class="modal-body" style="gap: 12px;">
+              <p style="font-size: 13px; color: #9ca3af; margin: 0;">Придумайте новый пароль (минимум 6 символов) и сохраните его:</p>
+              <input type="password" id="resetNewPassInput" placeholder="Новый пароль (от 6 символов)" required minlength="6" style="padding: 11px 14px; background: #11131a; border: 1px solid #262938; border-radius: 8px; color: #fff; font-size: 14px;">
+              <input type="password" id="resetNewPassConfirmInput" placeholder="Повторите новый пароль" required minlength="6" style="padding: 11px 14px; background: #11131a; border: 1px solid #262938; border-radius: 8px; color: #fff; font-size: 14px;">
+              <button type="submit" id="resetPassSubmitBtn" style="padding: 12px; background: #10b981; color: #111; border: none; border-radius: 8px; font-weight: 800; font-size: 14px; cursor: pointer;">Сохранить новый пароль</button>
+              <div id="resetPassStatusMsg" style="font-size: 12px; font-weight: 600;"></div>
+            </form>
+          </div>
         </div>
 
         <!-- Способ 2: Официальный виджет Telegram -->
@@ -2692,6 +2711,8 @@ function switchAuthMode(mode) {
   }
 
   document.getElementById('authTgInput').style.display = isLogin ? 'none' : 'block';
+  const fBtn = document.getElementById('forgotPassLinkBtn');
+  if (fBtn) fBtn.style.display = isLogin ? 'inline-block' : 'none';
   document.getElementById('authSubmitBtn').textContent = isLogin ? 'Войти в аккаунт' : 'Создать аккаунт';
   document.getElementById('authStatusMsg').textContent = '';
 }
@@ -2845,6 +2866,118 @@ async function handleEmailAuth(e) {
   } catch (err) {
     statusEl.style.color = '#ef4444';
     statusEl.textContent = 'Ошибка: ' + err.message;
+  }
+}
+
+async function requestKorsakPasswordReset() {
+  const emailInp = document.getElementById('authEmailInput');
+  const statusEl = document.getElementById('authStatusMsg');
+  const email = (emailInp ? emailInp.value : '').trim().toLowerCase();
+
+  if (!email || !email.includes('@')) {
+    if (emailInp) emailInp.focus();
+    statusEl.style.color = '#f58220';
+    statusEl.textContent = '✍️ Сначала введите вашу почту в поле выше, затем нажмите «Забыли пароль?».';
+    return;
+  }
+
+  statusEl.style.color = '#f58220';
+  statusEl.textContent = 'Отправляем ссылку для сброса пароля...';
+
+  try {
+    const redirectUrl = window.location.origin + window.location.pathname;
+    const res = await fetch(SUPABASE_URL + '/auth/v1/recover?redirect_to=' + encodeURIComponent(redirectUrl), {
+      method: 'POST',
+      headers: { 'apikey': SUPABASE_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: email })
+    });
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      throw new Error(errData.msg || errData.error_description || 'Не удалось отправить письмо');
+    }
+    statusEl.style.color = '#10b981';
+    statusEl.textContent = '📩 Письмо для сброса пароля отправлено на ' + email + '! Перейдите по ссылке в письме (проверьте «Спам»).';
+  } catch (err) {
+    statusEl.style.color = '#ef4444';
+    statusEl.textContent = '❌ Ошибка: ' + err.message;
+  }
+}
+
+let _korsakRecoveryToken = '';
+
+(function checkKorsakRecoveryHash() {
+  try {
+    const hash = (window.location.hash || '').replace(/^#/, '');
+    if (!hash) return;
+    const params = new URLSearchParams(hash);
+    if (params.get('type') === 'recovery' && params.get('access_token')) {
+      _korsakRecoveryToken = params.get('access_token');
+      history.replaceState(null, '', window.location.pathname + window.location.search);
+      setTimeout(function() {
+        const m = document.getElementById('korsakResetPassModal');
+        if (m) m.classList.add('open');
+      }, 250);
+    }
+  } catch (e) {}
+})();
+
+async function submitKorsakNewPassword(e) {
+  e.preventDefault();
+  const p1 = (document.getElementById('resetNewPassInput')?.value || '').trim();
+  const p2 = (document.getElementById('resetNewPassConfirmInput')?.value || '').trim();
+  const st = document.getElementById('resetPassStatusMsg');
+  const btn = document.getElementById('resetPassSubmitBtn');
+
+  if (p1.length < 6) {
+    st.style.color = '#ef4444';
+    st.textContent = '❌ Пароль должен быть не короче 6 символов.';
+    return;
+  }
+  if (p1 !== p2) {
+    st.style.color = '#ef4444';
+    st.textContent = '❌ Пароли не совпадают!';
+    return;
+  }
+  if (!_korsakRecoveryToken) {
+    st.style.color = '#ef4444';
+    st.textContent = '❌ Ссылка устарела. Запросите сброс пароля заново.';
+    return;
+  }
+
+  btn.disabled = true;
+  st.style.color = '#f58220';
+  st.textContent = 'Сохраняем новый пароль...';
+
+  try {
+    const res = await fetch(SUPABASE_URL + '/auth/v1/user', {
+      method: 'PUT',
+      headers: {
+        'apikey': SUPABASE_KEY,
+        'Authorization': 'Bearer ' + _korsakRecoveryToken,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ password: p1 })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.msg || data.error_description || 'Ошибка смены пароля');
+
+    _korsakRecoveryToken = '';
+    st.style.color = '#10b981';
+    st.textContent = '✅ Пароль успешно изменён! Теперь можно войти в аккаунт.';
+    setTimeout(function() {
+      document.getElementById('korsakResetPassModal').classList.remove('open');
+      switchHubTab('profile');
+      switchAuthMode('login');
+      const mainSt = document.getElementById('authStatusMsg');
+      if (mainSt) {
+        mainSt.style.color = '#10b981';
+        mainSt.textContent = '✅ Новый пароль сохранён — введите его для входа!';
+      }
+    }, 1400);
+  } catch (err) {
+    btn.disabled = false;
+    st.style.color = '#ef4444';
+    st.textContent = '❌ Ошибка: ' + err.message;
   }
 }
 
