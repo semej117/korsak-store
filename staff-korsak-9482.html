@@ -96,7 +96,8 @@
     <div class="card" style="border: 2px solid #f58220;">
       <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 16px;">
         <h2 style="color: #f58220; font-size: 19px;">🛠️ Панель управления Korsak</h2>
-        <div style="display: flex; gap: 8px;">
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button type="button" class="btn-green" onclick="downloadStaffFinanceCsv()">📥 Отчёт (CSV)</button>
           <button type="button" class="btn-dark" onclick="loadPlayers()">🔄 Обновить</button>
           <button type="button" class="btn-dark" onclick="staffLogout()">Выйти</button>
         </div>
@@ -654,6 +655,49 @@ async function sendStaffBroadcast() {
   } else {
     stEl.style.color = '#ef4444';
     stEl.textContent = '❌ Ошибка создания рассылки (проверь SQL-таблицу staff_broadcasts).';
+  }
+}
+
+async function downloadStaffFinanceCsv() {
+  try {
+    const [pRes, tRes] = await Promise.all([
+      fetch(SB_URL + '/rest/v1/profiles?select=id,email,tg_username', { headers: authHeaders() }),
+      fetch(SB_URL + '/rest/v1/wallet_history?select=*&order=created_at.desc,id.desc&limit=2000', { headers: authHeaders() })
+    ]);
+    const profs = pRes.ok ? await pRes.json() : [];
+    const txs = tRes.ok ? await tRes.json() : [];
+    const pMap = {};
+    profs.forEach(function(p) { pMap[p.id] = p.tg_username || p.email || p.id; });
+
+    const kindMap = {
+      topup: 'Пополнение',
+      purchase: 'Покупка игры',
+      case: 'Кейс удачи',
+      bonus: 'Бонус / Кэшбэк',
+      refund: 'Возврат / Коррекция'
+    };
+
+    const lines = ['ID;Дата и время;ID профиля;Контакт игрока;Тип операции;Описание;Изменение ₽;Изменение Корсов'];
+    txs.forEach(function(t) {
+      const pid = String(t.profile_id || '');
+      const contact = String(pMap[pid] || pid).replace(/;/g, ',');
+      const dt = t.created_at ? new Date(t.created_at).toLocaleString('ru-RU') : '';
+      const kLbl = kindMap[t.kind] || String(t.kind || '');
+      const title = String(t.title || '').replace(/;/g, ',').replace(/\n/g, ' ');
+      lines.push([t.id || '', dt, pid, contact, kLbl, title, Number(t.rub_delta || 0), Number(t.fox_delta || 0)].join(';'));
+    });
+
+    const blob = new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'korsak_finance_' + new Date().toISOString().slice(0, 10) + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  } catch (e) {
+    alert('Ошибка выгрузки отчёта: ' + e.message);
   }
 }
 
