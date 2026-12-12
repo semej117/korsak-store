@@ -2869,6 +2869,16 @@ async function handleEmailAuth(e) {
   }
 }
 
+async function _generatePkcePair() {
+  const arr = new Uint8Array(32);
+  crypto.getRandomValues(arr);
+  const verifier = Array.from(arr, b => ('0' + b.toString(16)).slice(-2)).join('');
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
+  const challenge = btoa(String.fromCharCode(...new Uint8Array(digest)))
+    .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  return { verifier, challenge };
+}
+
 async function requestKorsakPasswordReset() {
   const emailInp = document.getElementById('authEmailInput');
   const statusEl = document.getElementById('authStatusMsg');
@@ -2885,11 +2895,17 @@ async function requestKorsakPasswordReset() {
   statusEl.textContent = 'Отправляем ссылку для сброса пароля...';
 
   try {
+    const pkce = await _generatePkcePair();
+    localStorage.setItem('korsak_pkce_verifier', pkce.verifier);
     const redirectUrl = window.location.origin + window.location.pathname;
     const res = await fetch(SUPABASE_URL + '/auth/v1/recover?redirect_to=' + encodeURIComponent(redirectUrl), {
       method: 'POST',
       headers: { 'apikey': SUPABASE_KEY, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: email })
+      body: JSON.stringify({
+        email: email,
+        code_challenge: pkce.challenge,
+        code_challenge_method: 'S256'
+      })
     });
     if (!res.ok) {
       const errData = await res.json().catch(() => ({}));
@@ -2905,18 +2921,41 @@ async function requestKorsakPasswordReset() {
 
 let _korsakRecoveryToken = '';
 
-(function checkKorsakRecoveryHash() {
+(async function checkKorsakRecoveryUrl() {
   try {
-    const hash = (window.location.hash || '').replace(/^#/, '');
-    if (!hash) return;
-    const params = new URLSearchParams(hash);
-    if (params.get('type') === 'recovery' && params.get('access_token')) {
-      _korsakRecoveryToken = params.get('access_token');
+    const hashParams = new URLSearchParams((window.location.hash || '').replace(/^#/, ''));
+    if (hashParams.get('type') === 'recovery' && hashParams.get('access_token')) {
+      _korsakRecoveryToken = hashParams.get('access_token');
       history.replaceState(null, '', window.location.pathname + window.location.search);
       setTimeout(function() {
         const m = document.getElementById('korsakResetPassModal');
         if (m) m.classList.add('open');
       }, 250);
+      return;
+    }
+
+    const searchParams = new URLSearchParams(window.location.search || '');
+    const authCode = searchParams.get('code');
+    const verifier = localStorage.getItem('korsak_pkce_verifier') || '';
+    if (authCode && verifier) {
+      localStorage.removeItem('korsak_pkce_verifier');
+      searchParams.delete('code');
+      const cleanUrl = window.location.pathname + (searchParams.toString() ? '?' + searchParams.toString() : '');
+      history.replaceState(null, '', cleanUrl);
+
+      const exRes = await fetch(SUPABASE_URL + '/auth/v1/token?grant_type=pkce', {
+        method: 'POST',
+        headers: { 'apikey': SUPABASE_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ auth_code: authCode, code_verifier: verifier })
+      });
+      const exData = await exRes.json();
+      if (exRes.ok && exData && exData.access_token) {
+        _korsakRecoveryToken = exData.access_token;
+        setTimeout(function() {
+          const m = document.getElementById('korsakResetPassModal');
+          if (m) m.classList.add('open');
+        }, 250);
+      }
     }
   } catch (e) {}
 })();
