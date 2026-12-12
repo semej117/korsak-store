@@ -1051,6 +1051,7 @@ function openDeskThread(token) {
   updateDeskModeToggleUI(curModeObj ? curModeObj.mode : 'ai');
   renderDeskThreadsList();
   renderActiveDeskChat(th, true);
+  pingDeskActiveChatPresence();
   if (typeof renderDeskClientInspector === 'function') {
     renderDeskClientInspector(th);
   }
@@ -1533,9 +1534,25 @@ async function purgeOldGuestThreads() {
   await loadDeskThreads(false);
 }
 
+function pingDeskActiveChatPresence() {
+  const deskPane = document.getElementById('staffPaneDesk');
+  if (!ACCESS_TOKEN || document.hidden || !_deskActiveToken || !deskPane || deskPane.style.display === 'none') return;
+  const curMode = (_deskModesCache[_deskActiveToken] && _deskModesCache[_deskActiveToken].mode) || 'ai';
+  fetch(SB_URL + '/rest/v1/site_chat_modes?on_conflict=chat_token', {
+    method: 'POST',
+    headers: authHeaders({ 'Prefer': 'resolution=merge-duplicates,return=minimal' }),
+    body: JSON.stringify({
+      chat_token: _deskActiveToken,
+      mode: curMode,
+      desk_viewing_until: new Date(Date.now() + 12000).toISOString()
+    })
+  }).catch(function() {});
+}
+
 setInterval(function() {
   if (ACCESS_TOKEN && !document.hidden) {
     loadDeskThreads(false);
+    pingDeskActiveChatPresence();
   }
 }, 3500);
 
