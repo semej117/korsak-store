@@ -1310,48 +1310,6 @@ body.modal-open { overflow: hidden !important; }
     </div>
   </section>
 
-  <!-- Умный подборщик игр на бюджет -->
-  <section id="homeBudgetBuilder" class="section" style="padding-top: 10px; padding-bottom: 24px;">
-    <div class="container">
-      <div style="background: linear-gradient(145deg, #161924 0%, #11131a 100%); border: 1.5px solid rgba(16, 185, 129, 0.45); border-radius: 20px; padding: 26px; box-shadow: 0 18px 42px rgba(16, 185, 129, 0.1);">
-        <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px; margin-bottom: 20px;">
-          <div>
-            <div style="display: inline-block; padding: 4px 12px; background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.4); color: #10b981; font-weight: 800; font-size: 11px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px;">🎯 Умный сборщик комбо</div>
-            <h2 style="font-size: 24px; font-weight: 800; color: #fff; margin: 0;">Подбор игр на ваш бюджет</h2>
-            <p style="color: #9ca3af; font-size: 13px; margin-top: 4px;">Укажите сумму и формат — алгоритм соберёт выгодный набор из 2–3 игр с учётом вашей личной скидки</p>
-          </div>
-          <div style="display: flex; align-items: center; gap: 10px; background: #0c0d10; border: 1px solid #262938; border-radius: 12px; padding: 10px 14px;">
-            <span style="font-size: 13px; color: #9ca3af; font-weight: 700;">Бюджет:</span>
-            <input type="number" id="budgetExactInput" value="300" min="50" max="5000" step="10" oninput="syncBudgetFromNumber(this.value)" style="width: 84px; padding: 6px 8px; background: #161822; border: 1px solid #10b981; border-radius: 8px; color: #10b981; font-size: 16px; font-weight: 900; text-align: center;">
-            <span style="font-size: 15px; font-weight: 800; color: #10b981;">₽</span>
-          </div>
-        </div>
-
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; align-items: center; margin-bottom: 18px; background: #0f1118; border: 1px solid #222634; border-radius: 14px; padding: 14px 16px;">
-          <div>
-            <input type="range" id="budgetRangeSlider" min="50" max="2000" step="10" value="300" oninput="syncBudgetFromSlider(this.value)" style="width: 100%; accent-color: #10b981; cursor: pointer;">
-            <div style="display: flex; justify-content: space-between; font-size: 11px; color: #6b7280; margin-top: 4px;">
-              <span>50 ₽</span>
-              <span>250 ₽</span>
-              <span>500 ₽</span>
-              <span>1 000 ₽</span>
-              <span>2 000 ₽</span>
-            </div>
-          </div>
-          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-            <button type="button" class="js-budget-mode-btn" data-bmode="online" onclick="setBudgetBuilderMode('online')" style="flex: 1; min-width: 95px; padding: 9px 10px; border-radius: 9px; border: 1.5px solid #f58220; background: rgba(245, 130, 32, 0.16); color: #fff; font-size: 12px; font-weight: 800; cursor: pointer;">♾️ Онлайн</button>
-            <button type="button" class="js-budget-mode-btn" data-bmode="offline" onclick="setBudgetBuilderMode('offline')" style="flex: 1; min-width: 95px; padding: 9px 10px; border-radius: 9px; border: 1.5px solid #262938; background: #161822; color: #9ca3af; font-size: 12px; font-weight: 800; cursor: pointer;">🔌 Офлайн</button>
-            <button type="button" class="js-budget-mode-btn" data-bmode="coop" onclick="setBudgetBuilderMode('coop')" style="flex: 1; min-width: 95px; padding: 9px 10px; border-radius: 9px; border: 1.5px solid #262938; background: #161822; color: #9ca3af; font-size: 12px; font-weight: 800; cursor: pointer;">🤝 Кооп</button>
-          </div>
-        </div>
-
-        <div id="budgetComboCardsGrid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-bottom: 16px;"></div>
-
-        <div id="budgetComboFooterBar" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; background: #0c0d10; border: 1px solid #262938; border-radius: 12px; padding: 12px 16px;"></div>
-      </div>
-    </div>
-  </section>
-
   <!-- Хиты продаж: Бессрочная аренда -->
   <section id="homeHits" class="section" style="padding-bottom: 24px;">
     <div class="container">
@@ -1528,6 +1486,9 @@ body.modal-open { overflow: hidden !important; }
         <button class="pill" data-filter="dlc">С DLC / Издания</button>
         <button class="pill" data-filter="coop">🤝 Кооп</button>
         <button class="pill" data-filter="vr">🥽 VR</button>
+        <button class="pill" data-filter="pc-low">💻 Слабые ПК</button>
+        <button class="pill" data-filter="pc-mid">🖥 Средние ПК</button>
+        <button class="pill" data-filter="pc-high">🚀 Мощные ПК</button>
       </div>
       <select class="sort-select" id="sortSelect">
         <option value="default">По умолчанию</option>
@@ -1636,6 +1597,9 @@ body.modal-open { overflow: hidden !important; }
           <button class="pill" data-off-filter="over140">От 140 ₽</button>
           <button class="pill" data-off-filter="dlc">С DLC / Издания</button>
           <button class="pill" data-off-filter="vr">🥽 VR</button>
+          <button class="pill" data-off-filter="pc-low">💻 Слабые ПК</button>
+          <button class="pill" data-off-filter="pc-mid">🖥 Средние ПК</button>
+          <button class="pill" data-off-filter="pc-high">🚀 Мощные ПК</button>
         </div>
         <select class="sort-select" id="offlineSortSelect">
           <option value="default">По умолчанию</option>
@@ -2514,6 +2478,16 @@ const DOCS = {
 };
 
 const STEAM_CDN = 'https://' + 'shared.fastly.' + 'steamstatic.' + 'com/store_item_assets/steam/apps/';
+const PC_LOW_SET = new Set('7,12,14,15,17,21,22,23,24,25,26,29,30,31,33,34,36,37,40,41,42,44,45,46,47,51,53,54,55,57,58,59,60,61,62,63,66,68,70,71,74,76,77,78,79,80,81,85,86,87,89,90,92,94,96,99,100,101,109,110,151,152,153,154,155,156,157,158,159,161,163,165'.split(',').map(Number));
+const PC_HIGH_SET = new Set('1,2,5,11,13,16,18,19,28,32,39,43,72,82,83,84,93,116,126,133,134,135,137,140,141,142,143,144,146,147,150,173,174,175,177,180,185,186,187'.split(',').map(Number));
+
+function getGamePcTier(g) {
+  if (!g) return 'mid';
+  if (PC_HIGH_SET.has(g.id) || Boolean(g.vr)) return 'high';
+  if (PC_LOW_SET.has(g.id)) return 'low';
+  return 'mid';
+}
+
 let currentFilter = 'all';
 let currentSearch = '';
 let currentSort = 'default';
@@ -2533,6 +2507,9 @@ function renderGames() {
     if (currentFilter === 'dlc') return Boolean(g.dlc);
     if (currentFilter === 'vr') return [5, 11, 13, 16, 18, 19, 28, 32, 33, 39, 43, 52, 72, 75, 82, 83, 84, 164].includes(g.id);
     if (currentFilter === 'coop') return [1, 3, 4, 6, 8, 9, 10, 18, 20, 27, 30, 33, 38, 46, 47, 48, 51, 58, 59, 63, 64, 65, 81, 86, 88, 89, 91, 95, 96, 102, 104, 105, 106, 114, 129, 138, 148, 151, 152, 153, 156, 157, 159, 160, 162, 163, 164, 165, 174, 179, 181, 183, 184].includes(g.id);
+    if (currentFilter === 'pc-low') return getGamePcTier(g) === 'low';
+    if (currentFilter === 'pc-mid') return getGamePcTier(g) === 'mid';
+    if (currentFilter === 'pc-high') return getGamePcTier(g) === 'high';
     return true;
   });
 
@@ -5640,6 +5617,7 @@ async function openGameDetailModal(gameId, customGameObj) {
             '<div style="display: flex; justify-content: space-between; gap: 8px;"><span style="color: #6b7280;">ДАТА ВЫХОДА:</span><span id="gdSteamReleaseDate" style="color: #d1d5db; font-weight: 600;">—</span></div>' +
             '<div style="display: flex; justify-content: space-between; gap: 8px;"><span style="color: #6b7280;">РАЗРАБОТЧИК:</span><span id="gdSteamDev" style="color: #38bdf8; font-weight: 600; text-align: right;">—</span></div>' +
             '<div style="display: flex; justify-content: space-between; gap: 8px;"><span style="color: #6b7280;">ИЗДАТЕЛЬ:</span><span id="gdSteamPub" style="color: #38bdf8; font-weight: 600; text-align: right;">—</span></div>' +
+            '<div style="display: flex; justify-content: space-between; gap: 8px;"><span style="color: #6b7280;">ЖЕЛЕЗО ПК:</span><span style="color: ' + (getGamePcTier(g) === 'low' ? '#10b981' : (getGamePcTier(g) === 'high' ? '#f43f5e' : '#f58220')) + '; font-weight: 800; text-align: right;">' + (getGamePcTier(g) === 'low' ? '💻 Слабые ПК / Ноутбуки' : (getGamePcTier(g) === 'high' ? '🚀 Мощные ПК / VR' : '🖥 Средние ПК')) + '</span></div>' +
           '</div>' +
           '<div>' +
             '<div style="font-size: 11px; color: #6b7280; margin-bottom: 6px;">Жанры и особенности продукта:</div>' +
@@ -5901,6 +5879,9 @@ function renderOfflineGames() {
     if (offlineFilter === 'over140') return g.price > 140;
     if (offlineFilter === 'dlc') return Boolean(g.dlc);
     if (offlineFilter === 'vr') return Boolean(g.vr);
+    if (offlineFilter === 'pc-low') return getGamePcTier(g) === 'low';
+    if (offlineFilter === 'pc-mid') return getGamePcTier(g) === 'mid';
+    if (offlineFilter === 'pc-high') return getGamePcTier(g) === 'high';
     return true;
   });
 
@@ -8853,139 +8834,6 @@ renderCloudProfile = async function() {
   await _prevProfGifts();
   await loadUserSentGifts();
 };
-
-// ==================== УМНЫЙ СБОРЩИК КОМБО НА БЮДЖЕТ ====================
-let _budgetBuilderMode = 'online';
-let _budgetBuilderAmount = 300;
-let _lastBudgetBundleKeys = [];
-
-function getUserLoyaltyDiscountPct() {
-  let u = null;
-  try { u = JSON.parse(localStorage.getItem('korsak_active_user') || 'null'); } catch (e) {}
-  if (!u) return 0;
-  const sp = Number(u.spent || 0);
-  let d = 0;
-  if (sp >= 10000) d = 15;
-  else if (sp >= 3000) d = 10;
-  else if (sp >= 1000) d = 5;
-  if (u.referred_by && sp === 0) d = Math.max(d, 10);
-  d = Math.max(d, Number(u.promo_discount || 0));
-  return d;
-}
-
-function syncBudgetFromSlider(val) {
-  _budgetBuilderAmount = Math.max(50, Math.min(5000, Number(val || 300)));
-  const numInp = document.getElementById('budgetExactInput');
-  if (numInp) numInp.value = _budgetBuilderAmount;
-  buildBudgetCombo();
-}
-
-function syncBudgetFromNumber(val) {
-  const num = Number(val || 0);
-  if (num < 25) return;
-  _budgetBuilderAmount = Math.max(25, Math.min(5000, num));
-  const sl = document.getElementById('budgetRangeSlider');
-  if (sl) sl.value = Math.min(2000, _budgetBuilderAmount);
-  buildBudgetCombo();
-}
-
-function setBudgetBuilderMode(mode) {
-  _budgetBuilderMode = mode;
-  document.querySelectorAll('.js-budget-mode-btn').forEach(function(b) {
-    const active = b.getAttribute('data-bmode') === mode;
-    const accent = mode === 'offline' ? '#38bdf8' : '#f58220';
-    b.style.borderColor = active ? accent : '#262938';
-    b.style.background = active ? (mode === 'offline' ? 'rgba(56, 189, 248, 0.16)' : 'rgba(245, 130, 32, 0.16)') : '#161822';
-    b.style.color = active ? '#fff' : '#9ca3af';
-  });
-  buildBudgetCombo();
-}
-
-function buildBudgetCombo() {
-  const grid = document.getElementById('budgetComboCardsGrid');
-  const footer = document.getElementById('budgetComboFooterBar');
-  if (!grid || !footer) return;
-
-  const isOff = _budgetBuilderMode === 'offline';
-  const rawPool = isOff
-    ? (typeof OFFLINE_GAMES !== 'undefined' ? OFFLINE_GAMES : [])
-    : (typeof GAMES !== 'undefined' ? GAMES : []);
-
-  const coopSet = new Set('1,3,4,6,8,9,10,18,20,27,30,33,38,46,47,48,51,58,59,63,64,65,81,86,88,89,91,95,96,102,104,105,106,114,129,138,148,151,152,153,156,157,159,160,162,163,164,165,174,179,181,183,184'.split(',').map(Number));
-  const disc = getUserLoyaltyDiscountPct();
-
-  const candidates = rawPool
-    .filter(function(g) { return _budgetBuilderMode !== 'coop' || coopSet.has(g.id); })
-    .map(function(g) {
-      const baseP = (!isOff && typeof getEffectiveGamePrice === 'function') ? getEffectiveGamePrice(g) : g.price;
-      const finalP = Math.max(1, Math.round(baseP * (100 - disc) / 100));
-      return { game: g, finalPrice: finalP };
-    })
-    .filter(function(x) { return x.finalPrice <= _budgetBuilderAmount; });
-
-  if (!candidates.length) {
-    _lastBudgetBundleKeys = [];
-    grid.innerHTML = '<div style="grid-column:1/-1;color:#9ca3af;font-size:13px;padding:12px;">Под этот бюджет пока нет подходящих игр — попробуйте увеличить сумму или переключиться на вкладку «🔌 Офлайн» (игры от 25 ₽).</div>';
-    footer.innerHTML = '';
-    return;
-  }
-
-  // Перемешиваем кандидатов и собираем комбо до 3 игр, максимально близкое к бюджету
-  const shuffled = candidates.slice().sort(function() { return Math.random() - 0.5; });
-  shuffled.sort(function(a, b) { return (b.finalPrice - a.finalPrice) + (Math.random() - 0.5) * 180; });
-
-  const picked = [];
-  let rem = _budgetBuilderAmount;
-  for (let i = 0; i < shuffled.length && picked.length < 3; i++) {
-    if (shuffled[i].finalPrice <= rem) {
-      picked.push(shuffled[i]);
-      rem -= shuffled[i].finalPrice;
-    }
-  }
-
-  _lastBudgetBundleKeys = picked.map(function(x) { return (isOff ? 'offline:' : 'steam:') + x.game.id; });
-  const totalBundleRub = picked.reduce(function(s, x) { return s + x.finalPrice; }, 0);
-  const totalSteamRub = picked.reduce(function(s, x) { return s + (x.game.steamPrice || x.finalPrice); }, 0);
-  const savedVsSteam = Math.max(0, totalSteamRub - totalBundleRub);
-  const accent = isOff ? '#38bdf8' : '#f58220';
-
-  grid.innerHTML = picked.map(function(entry) {
-    const g = entry.game;
-    const imgUrl = g.img ? g.img : (STEAM_CDN + g.appid + '/header.jpg');
-    const openFn = isOff ? ('openOfflineGameDetailModal(' + g.id + ')') : ('openGameDetailModal(' + g.id + ')');
-    return '<div onclick="' + openFn + '" style="cursor:pointer;background:#161822;border:1px solid #262938;border-radius:12px;overflow:hidden;display:flex;align-items:center;gap:12px;padding:8px;transition:border-color 0.15s;" onmouseover="this.style.borderColor=\'' + accent + '\'" onmouseout="this.style.borderColor=\'#262938\'">' +
-      '<img src="' + imgUrl + '" alt="' + g.title + '" style="width:92px;height:44px;object-fit:cover;border-radius:7px;flex-shrink:0;">' +
-      '<div style="min-width:0;flex:1;">' +
-        '<div style="font-size:13px;font-weight:800;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="' + g.title + '">' + g.title + '</div>' +
-        '<div style="display:flex;align-items:center;gap:8px;margin-top:3px;">' +
-          '<span style="font-size:14px;font-weight:800;color:#10b981;">' + entry.finalPrice + ' ₽</span>' +
-          (g.steamPrice > entry.finalPrice ? '<span style="font-size:11px;color:#6b7280;text-decoration:line-through;">' + g.steamPrice + ' ₽</span>' : '') +
-        '</div>' +
-      '</div>' +
-    '</div>';
-  }).join('');
-
-  footer.innerHTML =
-    '<div>' +
-      '<div style="font-size:14px;font-weight:800;color:#fff;">Итого за набор (' + picked.length + ' шт.): <span style="color:#10b981;font-size:17px;">' + totalBundleRub + ' ₽</span>' + (disc > 0 ? ' <span style="font-size:11px;color:#f58220;">(с вашей скидкой -' + disc + '%)</span>' : '') + '</div>' +
-      '<div style="font-size:12px;color:#9ca3af;margin-top:2px;">Остаток от бюджета: <strong style="color:#fff;">' + (_budgetBuilderAmount - totalBundleRub) + ' ₽</strong> · Экономия против Steam: <strong style="color:#10b981;">~' + savedVsSteam.toLocaleString('ru-RU') + ' ₽</strong></div>' +
-    '</div>' +
-    '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
-      '<button type="button" onclick="buildBudgetCombo()" style="padding:10px 14px;background:#1e2230;color:#fff;border:1px solid #2e3346;border-radius:9px;font-size:13px;font-weight:700;cursor:pointer;">🔄 Другой вариант</button>' +
-      '<button type="button" onclick="addBudgetBundleToCart()" style="padding:10px 18px;background:#10b981;color:#111;border:none;border-radius:9px;font-size:13px;font-weight:800;cursor:pointer;">🛒 Забрать весь набор в корзину</button>' +
-    '</div>';
-}
-
-function addBudgetBundleToCart() {
-  if (!_lastBudgetBundleKeys.length) return;
-  _lastBudgetBundleKeys.forEach(function(k) {
-    if (!korsakCartIds.includes(k)) korsakCartIds.push(k);
-  });
-  saveKorsakCart();
-  openKorsakCartModal();
-}
-
-buildBudgetCombo();
 
 checkTodayFoxLootStatus();
 initFaqCenter();
