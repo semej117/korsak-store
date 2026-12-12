@@ -8929,7 +8929,7 @@ document.addEventListener('input', function(ev) {
   const now = Date.now();
   if (now - _lastClientTypingPing < 2000) return;
   _lastClientTypingPing = now;
-  fetch(SUPABASE_URL + '/rest/v1/site_chat_typing?on_conflict=chat_token', {
+  fetch(SUPABASE_URL + '/rest/v1/site_chat_typing?on_conflict=chat_token,actor', {
     method: 'POST',
     headers: {
       'apikey': SUPABASE_KEY,
@@ -8967,7 +8967,7 @@ async function pollKorsakChatTyping() {
 
   try {
     const res = await fetch(
-      SUPABASE_URL + '/rest/v1/site_chat_typing?chat_token=eq.' + encodeURIComponent(tok) + '&select=actor,updated_at&limit=1',
+      SUPABASE_URL + '/rest/v1/site_chat_typing?chat_token=eq.' + encodeURIComponent(tok) + '&actor=neq.client&select=actor,updated_at&order=updated_at.desc&limit=1',
       { headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY } }
     );
     const rows = res.ok ? await res.json() : [];
