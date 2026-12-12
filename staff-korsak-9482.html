@@ -7,15 +7,33 @@
 <title>Korsak Staff Panel</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #0c0d10; color: #f3f4f6; padding: 24px 16px; }
-  .wrap { max-width: 860px; margin: 0 auto; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #0c0d10; color: #f3f4f6; padding: 20px 16px; }
+  .wrap { max-width: 920px; margin: 0 auto; transition: max-width 0.2s ease; }
+  .wrap.desk-wide { max-width: 1420px; }
   .card { background: #161822; border: 1px solid #262938; border-radius: 16px; padding: 24px; margin-bottom: 20px; }
-  input, select { width: 100%; padding: 10px 12px; background: #11131a; border: 1px solid #262938; border-radius: 8px; color: #fff; font-size: 14px; }
-  button { padding: 10px 14px; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 13px; }
+  input, select, textarea { width: 100%; padding: 10px 12px; background: #11131a; border: 1px solid #262938; border-radius: 8px; color: #fff; font-size: 14px; font-family: inherit; }
+  button { padding: 10px 14px; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 13px; transition: filter 0.15s, border-color 0.15s; }
+  button:hover { filter: brightness(1.08); }
   .btn-main { background: #f58220; color: #111; }
   .btn-green { background: #10b981; color: #111; }
+  .btn-blue { background: #38bdf8; color: #111; }
   .btn-dark { background: #262938; color: #fff; border: 1px solid #374151; }
   .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+
+  /* Korsak Desk 3-column layout */
+  .desk-layout { display: grid; grid-template-columns: 310px minmax(0, 1fr) 320px; gap: 14px; height: calc(100vh - 112px); min-height: 620px; }
+  .desk-col { background: #161822; border: 1px solid #262938; border-radius: 16px; display: flex; flex-direction: column; overflow: hidden; }
+  .desk-thread-item { padding: 11px 12px; border-bottom: 1px solid #222634; cursor: pointer; transition: background 0.15s; display: flex; flex-direction: column; gap: 4px; }
+  .desk-thread-item:hover { background: #1c202e; }
+  .desk-thread-item.active { background: rgba(245, 130, 32, 0.14); border-left: 3px solid #f58220; }
+  .desk-msg-in { align-self: flex-start; max-width: 82%; background: #1e2230; border: 1px solid #2e3346; color: #f3f4f6; padding: 10px 13px; border-radius: 14px 14px 14px 4px; font-size: 13.5px; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
+  .desk-msg-out { align-self: flex-end; max-width: 82%; background: linear-gradient(135deg, #271e16, #1d1916); border: 1px solid rgba(245, 130, 32, 0.5); color: #fff; padding: 10px 13px; border-radius: 14px 14px 4px 14px; font-size: 13.5px; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
+  .desk-tpl-chip { padding: 6px 10px; background: #11131a; border: 1px solid #2e3346; color: #e5e7eb; border-radius: 8px; font-size: 11.5px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+  .desk-tpl-chip:hover { border-color: #f58220; color: #f58220; }
+  @media (max-width: 1100px) {
+    .desk-layout { grid-template-columns: 1fr; height: auto; }
+    .desk-col { max-height: 540px; }
+  }
 </style>
 </head>
 <body>
@@ -32,9 +50,81 @@
   </div>
 
   <div id="staffApp" style="display: none;">
-    <div style="display: flex; gap: 8px; margin-bottom: 16px; background: #161822; padding: 6px; border-radius: 12px; border: 1px solid #262938;">
-      <button type="button" id="stTabManageBtn" class="btn-main" style="flex: 1;" onclick="switchStaffTab('manage')">🛠️ Управление игроками</button>
-      <button type="button" id="stTabAnalyticsBtn" class="btn-dark" style="flex: 1;" onclick="switchStaffTab('analytics')">📊 Аналитика и графики</button>
+    <div style="display: flex; gap: 8px; margin-bottom: 14px; background: #161822; padding: 6px; border-radius: 12px; border: 1px solid #262938; flex-wrap: wrap;">
+      <button type="button" id="stTabDeskBtn" class="btn-dark" style="flex: 1; min-width: 160px; position: relative;" onclick="switchStaffTab('desk')">💬 CRM и Чаты (Desk) <span id="stDeskUnreadBadge" style="display:none;background:#ef4444;color:#fff;padding:1px 7px;border-radius:999px;font-size:11px;margin-left:4px;">0</span></button>
+      <button type="button" id="stTabManageBtn" class="btn-main" style="flex: 1; min-width: 160px;" onclick="switchStaffTab('manage')">🛠️ Управление игроками</button>
+      <button type="button" id="stTabAnalyticsBtn" class="btn-dark" style="flex: 1; min-width: 160px;" onclick="switchStaffTab('analytics')">📊 Аналитика и графики</button>
+    </div>
+
+    <!-- ВКЛАДКА 1: ПОЛНОЦЕННОЕ РАБОЧЕЕ МЕСТО ОПЕРАТОРА (KORSAK DESK) -->
+    <div id="staffPaneDesk" style="display: none;">
+      <div class="desk-layout">
+        <!-- Левая колонка: Список диалогов -->
+        <div class="desk-col">
+          <div style="padding: 12px; border-bottom: 1px solid #262938; background: #12141d; display: grid; gap: 8px;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <strong style="font-size: 14px; color: #f58220;">💬 Диалоги (<span id="deskThreadsCount">0</span>)</strong>
+              <div style="display: flex; gap: 6px;">
+                <button type="button" id="deskSoundToggleBtn" class="btn-dark" style="padding: 5px 8px; font-size: 12px;" onclick="toggleDeskSound()" title="Звук новых сообщений">🔔</button>
+                <button type="button" class="btn-dark" style="padding: 5px 9px; font-size: 12px;" onclick="loadDeskThreads(true)">🔄</button>
+              </div>
+            </div>
+            <input type="text" id="deskSearchInput" oninput="renderDeskThreadsList()" placeholder="🔍 Поиск по нику, почте, токену..." style="padding: 8px 10px; font-size: 13px;">
+            <div style="display: flex; gap: 6px;">
+              <button type="button" class="js-desk-filter btn-main" data-dfilter="all" onclick="setDeskFilter('all')" style="flex: 1; padding: 6px; font-size: 11px;">Все</button>
+              <button type="button" class="js-desk-filter btn-dark" data-dfilter="orders" onclick="setDeskFilter('orders')" style="flex: 1; padding: 6px; font-size: 11px;">🛒 Заказы / QR</button>
+              <button type="button" class="js-desk-filter btn-dark" data-dfilter="unread" onclick="setDeskFilter('unread')" style="flex: 1; padding: 6px; font-size: 11px;">🔴 Новые</button>
+            </div>
+          </div>
+          <div id="deskThreadsList" style="flex: 1; overflow-y: auto;">
+            <div style="padding: 20px; text-align: center; color: #9ca3af; font-size: 13px;">Загрузка диалогов...</div>
+          </div>
+        </div>
+
+        <!-- Центральная колонка: Активный чат + быстрые шаблоны -->
+        <div class="desk-col">
+          <div id="deskChatHeader" style="padding: 12px 16px; border-bottom: 1px solid #262938; background: #12141d; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
+            <div>
+              <div id="deskActiveTitle" style="font-weight: 800; color: #fff; font-size: 15px;">Выберите диалог слева</div>
+              <div id="deskActiveSub" style="font-size: 11.5px; color: #9ca3af;">Все сообщения синхронизируются в реальном времени</div>
+            </div>
+            <div id="deskHeaderActions" style="display: none; gap: 6px; flex-wrap: wrap;">
+              <button type="button" class="btn-dark" style="padding: 6px 10px; font-size: 11.5px; color: #38bdf8;" onclick="sendDeskQuickText('🤖 ИИ-помощник Корсак снова на связи! Если понадоблюсь — просто напишите сюда 🦊')">🤖 Вернуть ИИ</button>
+              <button type="button" class="btn-dark" style="padding: 6px 10px; font-size: 11.5px; color: #ef4444;" onclick="deleteDeskThreadHistory()">🗑 Очистить чат</button>
+            </div>
+          </div>
+
+          <div id="deskMessagesBox" style="flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; background: #0d0f15;">
+            <div style="margin: auto; text-align: center; color: #6b7280; font-size: 13px; max-width: 340px;">
+              👈 Выберите любой чат в списке слева, чтобы увидеть историю переписки, QR-коды от клиента и панель быстрой выдачи.
+            </div>
+          </div>
+
+          <!-- Панель быстрых шаблонов оператора -->
+          <div id="deskTemplatesBar" style="display: none; padding: 8px 12px; background: #12141d; border-top: 1px solid #262938; gap: 6px; overflow-x: auto;">
+            <button type="button" class="desk-tpl-chip" onclick="sendDeskQuickText('📱 Пожалуйста, пришлите свежий QR-код для входа в Steam:\n1. Откройте клиент Steam на ПК (если старый код истёк — нажмите «Обновить QR-код»).\n2. Отправьте чёткий скриншот или фото QR-кода прямо в этот чат (кнопка 📎) — сразу подтвержу вход!')">📱 Запросить QR</button>
+            <button type="button" class="desk-tpl-chip" onclick="sendDeskQuickText('⏳ Ваш заказ принят в работу! Подготавливаю аккаунт — в течение 5–30 минут напишу сюда и запрошу QR-код для входа.')">⏳ В работе (5–30 мин)</button>
+            <button type="button" class="desk-tpl-chip" onclick="sendDeskQuickText('🔌 Инструкция по Офлайн-режиму:\n1. Дождитесь полной загрузки игры в Steam и запустите её 1 раз с интернетом.\n2. Закройте игру, в левом верхнем углу нажмите «Steam → Перейти в автономный режим».\n3. Готово! Гарантия на вход — 30 дней 🦊')">🔌 Инструкция Офлайн</button>
+            <button type="button" class="desk-tpl-chip" onclick="sendDeskQuickText('🎮 Заказ выдан! Приятной игры 🦊\n\nЧтобы доступ сохранился навсегда:\n🚫 не меняйте пароль, почту, ник и регион\n🚫 не привязывайте карты и не пополняйте баланс\n🚫 не используйте читы и SAM\n\nЕсли переустановите Windows — просто напишите сюда, повторный вход бесплатно!')">🎮 Выдано + Правила</button>
+            <button type="button" class="desk-tpl-chip" onclick="sendDeskQuickText('🔄 Код QR в Steam обновляется каждые 2 минуты и уже истёк. Нажмите «Обновить QR-код» в окне входа Steam и пришлите свежий скриншот сюда!')">🔄 QR истёк</button>
+          </div>
+
+          <!-- Форма отправки ответа (текст + фото) -->
+          <form id="deskReplyForm" onsubmit="submitDeskMessage(event)" style="display: none; padding: 10px 12px; background: #161822; border-top: 1px solid #262938; gap: 8px; align-items: center;">
+            <input type="file" id="deskPhotoInput" accept="image/*" style="display: none;" onchange="sendDeskImageFile(event)">
+            <button type="button" class="btn-dark" style="padding: 10px 12px; font-size: 15px; flex-shrink: 0;" onclick="document.getElementById('deskPhotoInput').click()" title="Прикрепить скриншот / картинку">📎</button>
+            <input type="text" id="deskReplyInput" placeholder="Напишите ответ клиенту (Enter — отправить)..." autocomplete="off" style="flex: 1;">
+            <button type="submit" class="btn-main" style="padding: 10px 18px; flex-shrink: 0;">Отправить</button>
+          </form>
+        </div>
+
+        <!-- Правая колонка: Досье клиента и пульт действий -->
+        <div class="desk-col" style="padding: 14px; overflow-y: auto; gap: 12px;" id="deskInspectorCol">
+          <div style="color: #6b7280; font-size: 13px; text-align: center; margin: auto;">
+            🪪 Здесь появится досье игрока, его баланс, история покупок и пульт быстрой выдачи / возврата.
+          </div>
+        </div>
+      </div>
     </div>
 
     <div id="staffPaneAnalytics" style="display: none;">
@@ -217,6 +307,7 @@ async function initStaffApp() {
   document.getElementById('staffApp').style.display = 'block';
   await loadPlayers();
   await loadPromos();
+  await loadDeskThreads(false);
 }
 
 async function loadPlayers() {
@@ -375,10 +466,23 @@ let _anDays = 14;
 
 function switchStaffTab(tab) {
   const isAn = tab === 'analytics';
-  document.getElementById('staffPaneManage').style.display = isAn ? 'none' : 'block';
+  const isDesk = tab === 'desk';
+  const isMan = !isAn && !isDesk;
+
+  const wrapEl = document.querySelector('.wrap');
+  if (wrapEl) wrapEl.classList.toggle('desk-wide', isDesk);
+
+  document.getElementById('staffPaneDesk').style.display = isDesk ? 'block' : 'none';
+  document.getElementById('staffPaneManage').style.display = isMan ? 'block' : 'none';
   document.getElementById('staffPaneAnalytics').style.display = isAn ? 'block' : 'none';
-  document.getElementById('stTabManageBtn').className = isAn ? 'btn-dark' : 'btn-main';
+
+  document.getElementById('stTabDeskBtn').className = isDesk ? 'btn-main' : 'btn-dark';
+  document.getElementById('stTabManageBtn').className = isMan ? 'btn-main' : 'btn-dark';
   document.getElementById('stTabAnalyticsBtn').className = isAn ? 'btn-main' : 'btn-dark';
+
+  if (isDesk) {
+    loadDeskThreads(false);
+  }
   if (isAn) loadStaffAnalytics();
 }
 
@@ -701,8 +805,572 @@ async function downloadStaffFinanceCsv() {
   }
 }
 
-initStaffApp();
+// ==================== KORSAK DESK: ДВИЖОК CRM-ЧАТОВ И ВЫДАЧИ ====================
+let _deskAllThreads = [];
+let _deskActiveToken = '';
+let _deskFilter = 'all';
+let _deskSoundOn = localStorage.getItem('korsak_desk_sound') !== '0';
+const _deskFileCache = {};
+const _deskSeenInIds = new Set();
+let _deskFirstLoadDone = false;
 
+function toggleDeskSound() {
+  _deskSoundOn = !_deskSoundOn;
+  localStorage.setItem('korsak_desk_sound', _deskSoundOn ? '1' : '0');
+  const b = document.getElementById('deskSoundToggleBtn');
+  if (b) b.textContent = _deskSoundOn ? '🔔' : '🔕';
+}
+
+function playDeskPing() {
+  if (!_deskSoundOn) return;
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(784, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(1046.5, ctx.currentTime + 0.14);
+    gain.gain.setValueAtTime(0.14, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.36);
+  } catch (e) {}
+}
+
+function setDeskFilter(f) {
+  _deskFilter = f;
+  document.querySelectorAll('.js-desk-filter').forEach(function(btn) {
+    btn.className = btn.getAttribute('data-dfilter') === f ? 'js-desk-filter btn-main' : 'js-desk-filter btn-dark';
+  });
+  renderDeskThreadsList();
+}
+
+function resolveProfileForDeskThread(token, contactStr) {
+  let p = PLAYERS.find(function(x) { return x.chat_token === token; });
+  if (p) return p;
+  const raw = String(contactStr || '');
+  const emM = raw.match(/([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/);
+  if (emM) {
+    const em = emM[1].toLowerCase();
+    p = PLAYERS.find(function(x) { return (x.email || '').toLowerCase() === em || x.id.toLowerCase() === 'email_' + em; });
+    if (p) return p;
+  }
+  const tgM = raw.match(/@([a-zA-Z0-9_]{3,})/);
+  if (tgM) {
+    const tgu = '@' + tgM[1].toLowerCase();
+    p = PLAYERS.find(function(x) { return (x.tg_username || '').toLowerCase() === tgu; });
+    if (p) return p;
+  }
+  return null;
+}
+
+async function loadDeskThreads(manual) {
+  try {
+    const res = await fetch(
+      SB_URL + '/rest/v1/site_chat_messages?select=id,chat_token,direction,kind,body,file_id,contact,created_at&order=id.desc&limit=500',
+      { headers: authHeaders() }
+    );
+    if (!res.ok) return;
+    const rows = await res.json();
+    if (!Array.isArray(rows)) return;
+
+    let hasBrandNewIncoming = false;
+    rows.forEach(function(r) {
+      if (r.direction === 'in') {
+        if (_deskFirstLoadDone && !_deskSeenInIds.has(r.id)) {
+          hasBrandNewIncoming = true;
+        }
+        _deskSeenInIds.add(r.id);
+      }
+    });
+    _deskFirstLoadDone = true;
+
+    const map = {};
+    rows.slice().reverse().forEach(function(m) {
+      const tok = m.chat_token;
+      if (!tok || tok === 'static') return;
+      if (!map[tok]) {
+        map[tok] = {
+          token: tok,
+          contact: '',
+          messages: [],
+          lastMsg: null,
+          needsReply: false,
+          hasOrderIntent: false
+        };
+      }
+      if (m.contact) map[tok].contact = m.contact;
+      map[tok].messages.push(m);
+      map[tok].lastMsg = m;
+    });
+
+    const seenReadMap = JSON.parse(localStorage.getItem('korsak_desk_read_ids') || '{}');
+    let unreadThreadsTotal = 0;
+
+    const list = Object.values(map).map(function(th) {
+      th.profile = resolveProfileForDeskThread(th.token, th.contact);
+      const last = th.lastMsg;
+      const lastIn = th.messages.slice().reverse().find(function(x) { return x.direction === 'in'; });
+      const lastInId = lastIn ? lastIn.id : 0;
+      const isAwaitingOperator = Boolean(
+        last && last.direction === 'in' && lastInId > Number(seenReadMap[th.token] || 0)
+      );
+      th.needsReply = isAwaitingOperator;
+      if (isAwaitingOperator) unreadThreadsTotal++;
+
+      const allText = th.messages.slice(-5).map(function(x) { return x.body || ''; }).join(' ');
+      th.hasOrderIntent = /Оплатил|Пополнение|Выбил|QR|кейса|заказать/i.test(allText) || th.messages.some(function(x) { return x.kind === 'image'; });
+      return th;
+    });
+
+    list.sort(function(a, b) {
+      const aId = a.lastMsg ? a.lastMsg.id : 0;
+      const bId = b.lastMsg ? b.lastMsg.id : 0;
+      return bId - aId;
+    });
+
+    _deskAllThreads = list;
+    const cntEl = document.getElementById('deskThreadsCount');
+    if (cntEl) cntEl.textContent = list.length;
+
+    const badge = document.getElementById('stDeskUnreadBadge');
+    if (badge) {
+      badge.textContent = unreadThreadsTotal;
+      badge.style.display = unreadThreadsTotal > 0 ? 'inline-block' : 'none';
+    }
+
+    if (hasBrandNewIncoming) playDeskPing();
+
+    renderDeskThreadsList();
+    if (_deskActiveToken && map[_deskActiveToken]) {
+      renderActiveDeskChat(map[_deskActiveToken], false);
+    }
+  } catch (e) {
+    if (manual) alert('Ошибка обновления диалогов: ' + e.message);
+  }
+}
+
+function renderDeskThreadsList() {
+  const box = document.getElementById('deskThreadsList');
+  if (!box) return;
+  const q = (document.getElementById('deskSearchInput')?.value || '').trim().toLowerCase();
+
+  const filtered = _deskAllThreads.filter(function(th) {
+    if (_deskFilter === 'unread' && !th.needsReply) return false;
+    if (_deskFilter === 'orders' && !th.hasOrderIntent) return false;
+    if (!q) return true;
+    const label = ((th.profile && (th.profile.tg_username || th.profile.email)) || th.contact || th.token).toLowerCase();
+    const lastTxt = (th.lastMsg && th.lastMsg.body ? th.lastMsg.body : '').toLowerCase();
+    return label.includes(q) || lastTxt.includes(q) || th.token.toLowerCase().includes(q);
+  });
+
+  if (!filtered.length) {
+    box.innerHTML = '<div style="padding:24px 12px;text-align:center;color:#6b7280;font-size:13px;">Диалогов по этому фильтру нет.</div>';
+    return;
+  }
+
+  box.innerHTML = filtered.map(function(th) {
+    const isAct = th.token === _deskActiveToken;
+    const p = th.profile;
+    const title = p ? (p.tg_username || p.email || p.id) : (th.contact || ('Гость ' + th.token.slice(0, 8)));
+    const last = th.lastMsg;
+    const dt = last && last.created_at ? new Date(last.created_at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) : '';
+    const preview = last ? (last.kind === 'image' ? ('📸 [Изображение] ' + (last.body || '')) : (last.body || '')) : '';
+    const dirPrefix = last && last.direction === 'out' ? 'Вы: ' : '';
+
+    return '<div class="desk-thread-item ' + (isAct ? 'active' : '') + '" onclick="openDeskThread(\'' + th.token + '\')">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">' +
+        '<div style="font-weight:800;font-size:13px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' +
+          (th.needsReply ? '<span style="color:#ef4444;margin-right:4px;">●</span>' : '') + title +
+        '</div>' +
+        '<span style="font-size:10.5px;color:#6b7280;flex-shrink:0;">' + dt + '</span>' +
+      '</div>' +
+      '<div style="font-size:12px;color:#9ca3af;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + dirPrefix + preview.replace(/</g, '&lt;') + '</div>' +
+      (p ? '<div style="font-size:10.5px;color:#10b981;font-weight:700;">💳 ' + (p.balance || 0) + ' ₽ · 🪙 ' + (p.bonus || 0) + ' К · Выкуп ' + (p.spent || 0) + ' ₽</div>' : '') +
+    '</div>';
+  }).join('');
+}
+
+function openDeskThread(token) {
+  _deskActiveToken = token;
+  const th = _deskAllThreads.find(function(x) { return x.token === token; });
+  if (!th) return;
+
+  const lastIn = th.messages.slice().reverse().find(function(x) { return x.direction === 'in'; });
+  if (lastIn) {
+    const seenReadMap = JSON.parse(localStorage.getItem('korsak_desk_read_ids') || '{}');
+    seenReadMap[token] = lastIn.id;
+    localStorage.setItem('korsak_desk_read_ids', JSON.stringify(seenReadMap));
+    th.needsReply = false;
+  }
+
+  renderDeskThreadsList();
+  renderActiveDeskChat(th, true);
+  if (typeof renderDeskClientInspector === 'function') {
+    renderDeskClientInspector(th);
+  }
+}
+
+function renderActiveDeskChat(th, forceScroll) {
+  const box = document.getElementById('deskMessagesBox');
+  const titleEl = document.getElementById('deskActiveTitle');
+  const subEl = document.getElementById('deskActiveSub');
+  const hdrActs = document.getElementById('deskHeaderActions');
+  const tplBar = document.getElementById('deskTemplatesBar');
+  const repForm = document.getElementById('deskReplyForm');
+  if (!box) return;
+
+  const p = th.profile;
+  if (titleEl) titleEl.textContent = p ? (p.tg_username || p.email || p.id) : (th.contact || 'Гость сайта');
+  if (subEl) subEl.textContent = 'Токен: ' + th.token + (p ? (' · Профиль: ' + p.id) : ' · Не авторизован');
+  if (hdrActs) hdrActs.style.display = 'flex';
+  if (tplBar) tplBar.style.display = 'flex';
+  if (repForm) repForm.style.display = 'flex';
+
+  const wasAtBottom = box.scrollTop + box.clientHeight >= box.scrollHeight - 40;
+
+  box.innerHTML = th.messages.map(function(m) {
+    const isOut = m.direction === 'out';
+    const dt = m.created_at ? new Date(m.created_at).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+    const safeBody = (m.body || '').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const imgHtml = m.file_id
+      ? '<div id="deskImgWrap_' + m.id + '" data-fid="' + m.file_id + '" style="margin-bottom:' + (safeBody ? '6px' : '0') + ';"><span style="font-size:11px;color:#38bdf8;">⏳ Загрузка скриншота #' + m.file_id + '...</span></div>'
+      : '';
+
+    const bubble = document.createElement('div');
+    bubble.className = isOut ? 'desk-msg-out' : 'desk-msg-in';
+
+    if (m.file_id) {
+      const imgWrap = document.createElement('div');
+      imgWrap.id = 'deskImgWrap_' + m.id;
+      imgWrap.style.marginBottom = safeBody ? '6px' : '0';
+      imgWrap.textContent = '⏳ Загрузка скриншота #' + m.file_id + '...';
+      bubble.appendChild(imgWrap);
+    }
+
+    if (safeBody) {
+      const textDiv = document.createElement('div');
+      textDiv.textContent = m.body || '';
+      bubble.appendChild(textDiv);
+    }
+
+    const metaDiv = document.createElement('div');
+    metaDiv.style.cssText = 'font-size:10px;color:#9ca3af;margin-top:4px;text-align:right;';
+    metaDiv.textContent = (isOut ? '🛠 Оператор / Корсак · ' : '👤 Игрок · ') + dt;
+    bubble.appendChild(metaDiv);
+
+    return bubble.outerHTML;
+  }).join('');
+
+  th.messages.forEach(function(m) {
+    if (m.file_id) hydrateDeskMessageImage(m.id, m.file_id);
+  });
+
+  if (forceScroll || wasAtBottom) {
+    box.scrollTop = box.scrollHeight;
+  }
+}
+
+async function hydrateDeskMessageImage(msgId, fileId) {
+  const wrap = document.getElementById('deskImgWrap_' + msgId);
+  if (!wrap) return;
+  try {
+    if (!_deskFileCache[fileId]) {
+      const res = await fetch(SB_URL + '/rest/v1/site_chat_files?id=eq.' + Number(fileId) + '&select=mime,data', { headers: authHeaders() });
+      const rows = res.ok ? await res.json() : [];
+      const row = Array.isArray(rows) ? rows.at(0) : null;
+      if (row && row.data) {
+        _deskFileCache[fileId] = 'data:' + (row.mime || 'image/jpeg') + ';base64,' + row.data;
+      }
+    }
+    const src = _deskFileCache[fileId];
+    wrap.innerHTML = '';
+    if (src) {
+      const img = document.createElement('img');
+      img.src = src;
+      img.style.cssText = 'max-width:100%;max-height:260px;border-radius:8px;cursor:pointer;display:block;';
+      img.onclick = function() { window.open(src, '_blank'); };
+      wrap.appendChild(img);
+    } else {
+      wrap.textContent = '⚠️ Файл #' + fileId + ' удалён';
+    }
+  } catch (e) {}
+}
+
+async function sendDeskQuickText(text) {
+  if (!_deskActiveToken || !text) return;
+  await fetch(SB_URL + '/rest/v1/site_chat_messages', {
+    method: 'POST',
+    headers: authHeaders({ 'Prefer': 'return=minimal' }),
+    body: JSON.stringify({
+      chat_token: _deskActiveToken,
+      direction: 'out',
+      kind: 'text',
+      body: text,
+      delivered: true
+    })
+  });
+  await loadDeskThreads(false);
+}
+
+async function submitDeskMessage(e) {
+  e.preventDefault();
+  const inp = document.getElementById('deskReplyInput');
+  const txt = (inp ? inp.value : '').trim();
+  if (!txt || !_deskActiveToken) return;
+  inp.value = '';
+  await sendDeskQuickText(txt);
+}
+
+async function sendDeskImageFile(e) {
+  const file = e.target.files ? e.target.files.item(0) : null;
+  e.target.value = '';
+  if (!file || !_deskActiveToken) return;
+
+  const reader = new FileReader();
+  reader.onload = async function(ev) {
+    try {
+      const dataUrl = String(ev.target.result || '');
+      const b64 = dataUrl.includes(',') ? dataUrl.split(',').pop() : '';
+      if (!b64) return;
+      const upRes = await fetch(SB_URL + '/rest/v1/site_chat_files?select=id', {
+        method: 'POST',
+        headers: authHeaders({ 'Prefer': 'return=representation' }),
+        body: JSON.stringify({
+          chat_token: _deskActiveToken,
+          mime: file.type || 'image/jpeg',
+          data: b64
+        })
+      });
+      const upRows = upRes.ok ? await upRes.json() : [];
+      const firstRow = Array.isArray(upRows) ? upRows.at(0) : null;
+      const fid = firstRow ? firstRow.id : null;
+      if (!fid) { alert('Не удалось загрузить файл'); return; }
+
+      await fetch(SB_URL + '/rest/v1/site_chat_messages', {
+        method: 'POST',
+        headers: authHeaders({ 'Prefer': 'return=minimal' }),
+        body: JSON.stringify({
+          chat_token: _deskActiveToken,
+          direction: 'out',
+          kind: 'image',
+          body: '📎 Вложение от оператора',
+          file_id: fid,
+          delivered: true
+        })
+      });
+      await loadDeskThreads(false);
+    } catch (err) {
+      alert('Ошибка отправки картинки: ' + err.message);
+    }
+  };
+  reader.readAsDataURL(file);
+}
+
+async function deleteDeskThreadHistory() {
+  if (!_deskActiveToken || !confirm('Удалить всю историю переписки этого чата из облака?')) return;
+  await fetch(SB_URL + '/rest/v1/site_chat_messages?chat_token=eq.' + encodeURIComponent(_deskActiveToken), {
+    method: 'DELETE',
+    headers: authHeaders()
+  });
+  _deskActiveToken = '';
+  document.getElementById('deskMessagesBox').textContent = 'Чат очищен.';
+  document.getElementById('deskHeaderActions').style.display = 'none';
+  document.getElementById('deskTemplatesBar').style.display = 'none';
+  document.getElementById('deskReplyForm').style.display = 'none';
+  await loadDeskThreads(false);
+}
+
+async function renderDeskClientInspector(th) {
+  const col = document.getElementById('deskInspectorCol');
+  if (!col || !th) return;
+  const p = th.profile;
+
+  if (!p) {
+    col.innerHTML =
+      '<div style="background:#11131a;border:1px solid #262938;border-radius:12px;padding:14px;">' +
+        '<div style="font-weight:800;color:#fff;font-size:14px;margin-bottom:4px;">👤 Неавторизованный гость</div>' +
+        '<div style="font-size:12px;color:#9ca3af;">Токен чата: ' + th.token + '</div>' +
+        '<div style="font-size:12px;color:#6b7280;margin-top:8px;">Профиль в Supabase не привязан. Вы можете отвечать в чате или отправлять шаблоны инструкций.</div>' +
+      '</div>';
+    return;
+  }
+
+  const sp = Number(p.spent || 0);
+  const rank = sp >= 10000 ? '👑 Корсак (15%)' : (sp >= 3000 ? '🗡️ Охотник (10%)' : (sp >= 1000 ? '🧭 Следопыт (5%)' : '🦊 Новичок (0%)'));
+  const lastBody = (th.messages.slice().reverse().find(function(m) { return m.direction === 'in' && m.body; }) || {}).body || '';
+  const mTitle = lastBody.match(/«([^»]+)»/);
+  const guessGame = mTitle ? mTitle[1].replace(/\s*\[ОФЛАЙН[^\]]*\]/i, '').trim() : '';
+  const guessOff = /ОФЛАЙН/i.test(lastBody);
+
+  col.innerHTML =
+    '<div style="background:#11131a;border:1px solid #262938;border-radius:12px;padding:12px;">' +
+      '<div style="font-size:14px;font-weight:800;color:#fff;word-break:break-all;">' + (p.tg_username || p.email || p.id) + '</div>' +
+      '<div style="font-size:11px;color:#f58220;font-weight:700;margin-top:2px;">' + rank + '</div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px;font-size:12px;">' +
+        '<div style="background:#161822;padding:7px;border-radius:8px;"><span style="color:#9ca3af;">Счёт:</span><br><strong style="color:#10b981;font-size:14px;">' + (p.balance || 0) + ' ₽</strong></div>' +
+        '<div style="background:#161822;padding:7px;border-radius:8px;"><span style="color:#9ca3af;">Корсы:</span><br><strong style="color:#f58220;font-size:14px;">' + (p.bonus || 0) + ' К</strong></div>' +
+      '</div>' +
+      '<div style="font-size:11.5px;color:#9ca3af;margin-top:8px;">Выкуп: <strong style="color:#fff;">' + sp + ' ₽</strong> · Друзей: <strong style="color:#fff;">' + (p.refs || 0) + '</strong></div>' +
+    '</div>' +
+
+    '<div style="background:#11131a;border:1px solid rgba(16,185,129,0.4);border-radius:12px;padding:12px;display:grid;gap:8px;">' +
+      '<div style="font-size:12px;font-weight:800;color:#10b981;">⚡ Быстрая выдача игры</div>' +
+      '<input type="text" id="deskIssueGameTitle" value="' + guessGame.replace(/"/g, '&quot;') + '" placeholder="Название игры..." style="padding:8px 10px;font-size:12.5px;">' +
+      '<select id="deskIssueMode" style="padding:8px 10px;font-size:12.5px;">' +
+        '<option value="online"' + (!guessOff ? ' selected' : '') + '>♾️ Бессрочный онлайн</option>' +
+        '<option value="offline"' + (guessOff ? ' selected' : '') + '>🔌 Офлайн-аккаунт (30 дн.)</option>' +
+      '</select>' +
+      '<button type="button" class="btn-green" style="padding:9px;font-size:12.5px;" onclick="executeDeskGameIssue(\'' + p.id + '\')">🎮 Выдать + отправить правила</button>' +
+    '</div>' +
+
+    '<div style="background:#11131a;border:1px solid #262938;border-radius:12px;padding:12px;display:grid;gap:8px;">' +
+      '<div style="font-size:12px;font-weight:800;color:#f58220;">💳 Корректировка баланса</div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">' +
+        '<input type="number" id="deskDeltaRub" placeholder="+/- ₽" style="padding:7px 9px;font-size:12.5px;">' +
+        '<input type="number" id="deskDeltaFox" placeholder="+/- К" style="padding:7px 9px;font-size:12.5px;">' +
+      '</div>' +
+      '<button type="button" class="btn-main" style="padding:8px;font-size:12px;" onclick="executeDeskWalletAdjust(\'' + p.id + '\')">✅ Применить к счёту</button>' +
+      '<button type="button" class="btn-dark" style="padding:7px;font-size:11.5px;color:#f87171;" onclick="executeDeskOrderRefund(\'' + p.id + '\')">↩️ Возврат заказа на баланс</button>' +
+    '</div>' +
+
+    '<div id="deskInspectorRecentTx" style="background:#11131a;border:1px solid #262938;border-radius:12px;padding:12px;font-size:11.5px;color:#9ca3af;">⏳ Загрузка операций...</div>';
+
+  loadDeskInspectorTx(p.id);
+}
+
+async function executeDeskGameIssue(pid) {
+  const title = (document.getElementById('deskIssueGameTitle')?.value || '').trim();
+  const mode = document.getElementById('deskIssueMode')?.value || 'online';
+  if (!title) { alert('Укажите название игры для выдачи!'); return; }
+
+  await fetch(SB_URL + '/rest/v1/rpc/korsak_record_purchase', {
+    method: 'POST',
+    headers: authHeaders(),
+    body: JSON.stringify({ p_profile_id: pid, p_title: title, p_type: mode, p_price: 0, p_rub_paid: 0 })
+  });
+
+  const msg = mode === 'offline'
+    ? ('🎮 Офлайн-доступ по игре «' + title + '» выдан! Приятной игры 🦊\n\n1. Скачайте игру в Steam и запустите 1 раз с интернетом.\n2. Нажмите «Steam → Перейти в автономный режим».\n3. Гарантия на вход — 30 дней. Не меняйте данные аккаунта!')
+    : ('🎮 Бессрочный доступ по игре «' + title + '» выдан! Приятной игры 🦊\n\nСкачивайте игру из библиотеки Steam — онлайн и облако Steam Cloud работают.\n🚫 Не меняйте пароль/почту/ник/регион, не привязывайте карты и не используйте читы/SAM.\nЕсли переустановите Windows — просто напишите сюда, повторный вход бесплатно!');
+
+  await sendDeskQuickText(msg);
+
+  // Помечаем открытые выигрыши кейсов этого игрока как выданные, если название совпадает
+  await fetch(SB_URL + '/rest/v1/case_openings?profile_id=eq.' + encodeURIComponent(pid) + '&status=eq.open', {
+    method: 'PATCH',
+    headers: authHeaders({ 'Prefer': 'return=minimal' }),
+    body: JSON.stringify({ status: 'claimed' })
+  });
+
+  loadDeskInspectorTx(pid);
+}
+
+async function executeDeskOrderRefund(pid) {
+  const p = PLAYERS.find(function(x) { return x.id === pid; });
+  if (!p) return;
+  const rubBack = Math.max(0, Number(prompt('Сколько рублей (₽) вернуть на основной счёт игрока?', '0') || 0));
+  const foxBack = Math.max(0, Number(prompt('Сколько Корсов вернуть на бонусный счёт игрока?', '0') || 0));
+  if (!rubBack && !foxBack) return;
+
+  const nextBal = Number(p.balance || 0) + rubBack;
+  const nextBon = Number(p.bonus || 0) + foxBack;
+  const nextSpent = Math.max(0, Number(p.spent || 0) - rubBack);
+
+  await fetch(SB_URL + '/rest/v1/profiles?id=eq.' + encodeURIComponent(pid), {
+    method: 'PATCH',
+    headers: authHeaders({ 'Prefer': 'return=minimal' }),
+    body: JSON.stringify({ balance: nextBal, bonus: nextBon, spent: nextSpent })
+  });
+
+  await fetch(SB_URL + '/rest/v1/wallet_history', {
+    method: 'POST',
+    headers: authHeaders({ 'Prefer': 'return=minimal' }),
+    body: JSON.stringify({
+      profile_id: pid,
+      kind: 'refund',
+      title: '↩️ Возврат средств за отменённый заказ',
+      rub_delta: rubBack,
+      fox_delta: foxBack
+    })
+  });
+
+  await sendDeskQuickText('↩️ Заказ отменён. Средства (' + rubBack + ' ₽ и ' + foxBack + ' Корсов) возвращены на ваш баланс в Korsak!');
+  await loadPlayers();
+  const th = _deskAllThreads.find(function(x) { return x.token === _deskActiveToken; });
+  if (th) {
+    th.profile = resolveProfileForDeskThread(th.token, th.contact);
+    renderDeskClientInspector(th);
+  }
+}
+
+async function executeDeskWalletAdjust(pid) {
+  const p = PLAYERS.find(function(x) { return x.id === pid; });
+  if (!p) return;
+  const dRub = Number(document.getElementById('deskDeltaRub')?.value || 0);
+  const dFox = Number(document.getElementById('deskDeltaFox')?.value || 0);
+  if (!dRub && !dFox) return;
+
+  const newBal = Math.max(0, Number(p.balance || 0) + dRub);
+  const newBon = Math.max(0, Number(p.bonus || 0) + dFox);
+
+  await fetch(SB_URL + '/rest/v1/profiles?id=eq.' + encodeURIComponent(pid), {
+    method: 'PATCH',
+    headers: authHeaders({ 'Prefer': 'return=minimal' }),
+    body: JSON.stringify({ balance: newBal, bonus: newBon })
+  });
+
+  await fetch(SB_URL + '/rest/v1/wallet_history', {
+    method: 'POST',
+    headers: authHeaders({ 'Prefer': 'return=minimal' }),
+    body: JSON.stringify({
+      profile_id: pid,
+      kind: dRub >= 0 && dFox >= 0 ? 'topup' : 'refund',
+      title: '💳 Корректировка оператором в CRM',
+      rub_delta: dRub,
+      fox_delta: dFox
+    })
+  });
+
+  document.getElementById('deskDeltaRub').value = '';
+  document.getElementById('deskDeltaFox').value = '';
+  await loadPlayers();
+  const th = _deskAllThreads.find(function(x) { return x.token === _deskActiveToken; });
+  if (th) {
+    th.profile = resolveProfileForDeskThread(th.token, th.contact);
+    renderDeskClientInspector(th);
+  }
+}
+
+async function loadDeskInspectorTx(pid) {
+  const box = document.getElementById('deskInspectorRecentTx');
+  if (!box) return;
+  const res = await fetch(SB_URL + '/rest/v1/wallet_history?profile_id=eq.' + encodeURIComponent(pid) + '&order=created_at.desc,id.desc&limit=6', { headers: authHeaders() });
+  const rows = res.ok ? await res.json() : [];
+  if (!rows.length) {
+    box.textContent = '🧾 Операций в кошельке пока нет.';
+    return;
+  }
+  box.innerHTML = '<div style="font-weight:800;color:#fff;margin-bottom:6px;">🧾 Последние операции:</div>' +
+    rows.map(function(t) {
+      const rS = t.rub_delta ? ((t.rub_delta > 0 ? '+' : '') + t.rub_delta + ' ₽') : '';
+      const fS = t.fox_delta ? ((t.fox_delta > 0 ? '+' : '') + t.fox_delta + ' К') : '';
+      return '<div style="padding:4px 0;border-bottom:1px solid rgba(255,255,255,0.05);display:flex;justify-content:space-between;gap:6px;">' +
+        '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + t.title + '</span>' +
+        '<strong style="color:#10b981;flex-shrink:0;">' + [rS, fS].filter(Boolean).join(' ') + '</strong>' +
+      '</div>';
+    }).join('');
+}
+
+setInterval(function() {
+  if (ACCESS_TOKEN && !document.hidden) {
+    loadDeskThreads(false);
+  }
+}, 3500);
+
+initStaffApp();
 </script>
 </body>
 </html>
