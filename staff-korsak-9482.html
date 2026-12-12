@@ -1232,7 +1232,7 @@ function notifyDeskOperatorTyping() {
   const nowMs = Date.now();
   if (nowMs - _lastDeskTypingPing >= 2400) {
     _lastDeskTypingPing = nowMs;
-    fetch(SB_URL + '/rest/v1/site_chat_typing?on_conflict=chat_token', {
+    fetch(SB_URL + '/rest/v1/site_chat_typing?on_conflict=chat_token,actor', {
       method: 'POST',
       headers: authHeaders({ 'Prefer': 'resolution=merge-duplicates,return=minimal' }),
       body: JSON.stringify({
@@ -1253,7 +1253,7 @@ function clearDeskOperatorTyping() {
   }
   _lastDeskTypingPing = 0;
   if (!_deskActiveToken || !ACCESS_TOKEN) return;
-  fetch(SB_URL + '/rest/v1/site_chat_typing?chat_token=eq.' + encodeURIComponent(_deskActiveToken), {
+  fetch(SB_URL + '/rest/v1/site_chat_typing?chat_token=eq.' + encodeURIComponent(_deskActiveToken) + '&actor=eq.staff', {
     method: 'DELETE',
     headers: authHeaders({ 'Prefer': 'return=minimal' })
   }).catch(function() {});
