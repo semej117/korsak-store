@@ -1756,6 +1756,39 @@ body.modal-open { overflow: hidden !important; }
   </div>
 </div>
 
+<!-- Модальное окно ввода нового пароля -->
+<div class="modal-backdrop" id="korsakResetPassModal">
+  <div class="modal-box" style="max-width: 420px; border: 1.5px solid #f58220;">
+    <div class="modal-header">
+      <h3 style="color: #fff; font-size: 17px;">🔐 Новый пароль для аккаунта</h3>
+      <button class="modal-close" onclick="document.getElementById('korsakResetPassModal').classList.remove('open')">✕</button>
+    </div>
+    <form onsubmit="submitKorsakNewPassword(event)" class="modal-body" style="gap: 12px;">
+      <p style="font-size: 13px; color: #9ca3af; margin: 0;">Придумайте новый пароль (минимум 6 символов) и сохраните его:</p>
+      <input type="password" id="resetNewPassInput" placeholder="Новый пароль (от 6 символов)" required minlength="6" style="padding: 11px 14px; background: #11131a; border: 1px solid #262938; border-radius: 8px; color: #fff; font-size: 14px;">
+      <input type="password" id="resetNewPassConfirmInput" placeholder="Повторите новый пароль" required minlength="6" style="padding: 11px 14px; background: #11131a; border: 1px solid #262938; border-radius: 8px; color: #fff; font-size: 14px;">
+      <button type="submit" id="resetPassSubmitBtn" style="padding: 12px; background: #10b981; color: #111; border: none; border-radius: 8px; font-weight: 800; font-size: 14px; cursor: pointer;">Сохранить новый пароль</button>
+      <div id="resetPassStatusMsg" style="font-size: 12px; font-weight: 600;"></div>
+    </form>
+  </div>
+</div>
+
+        <div class="modal-backdrop" id="korsakResetPassModal">
+          <div class="modal-box" style="max-width: 420px; border: 1.5px solid #f58220;">
+            <div class="modal-header">
+              <h3 style="color: #fff; font-size: 17px;">🔐 Новый пароль для аккаунта</h3>
+              <button class="modal-close" onclick="document.getElementById('korsakResetPassModal').classList.remove('open')">✕</button>
+            </div>
+            <form onsubmit="submitKorsakNewPassword(event)" class="modal-body" style="gap: 12px;">
+              <p style="font-size: 13px; color: #9ca3af; margin: 0;">Придумайте новый пароль (минимум 6 символов) и сохраните его:</p>
+              <input type="password" id="resetNewPassInput" placeholder="Новый пароль (от 6 символов)" required minlength="6" style="padding: 11px 14px; background: #11131a; border: 1px solid #262938; border-radius: 8px; color: #fff; font-size: 14px;">
+              <input type="password" id="resetNewPassConfirmInput" placeholder="Повторите новый пароль" required minlength="6" style="padding: 11px 14px; background: #11131a; border: 1px solid #262938; border-radius: 8px; color: #fff; font-size: 14px;">
+              <button type="submit" id="resetPassSubmitBtn" style="padding: 12px; background: #10b981; color: #111; border: none; border-radius: 8px; font-weight: 800; font-size: 14px; cursor: pointer;">Сохранить новый пароль</button>
+              <div id="resetPassStatusMsg" style="font-size: 12px; font-weight: 600;"></div>
+            </form>
+          </div>
+        </div>
+
 <div id="tab-chat" class="hub-tab-section" style="display: none; padding: 36px 0;">
   <div class="container" style="max-width: 780px;">
     <div style="background: #161822; border: 1px solid #262938; border-radius: 18px; overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,0.6);">
@@ -1852,22 +1885,6 @@ body.modal-open { overflow: hidden !important; }
             <button type="button" id="forgotPassLinkBtn" onclick="requestKorsakPasswordReset()" style="background: none; border: none; color: #9ca3af; font-size: 12px; cursor: pointer; text-decoration: underline; padding: 0;">Забыли пароль?</button>
           </div>
           <div id="authStatusMsg" style="font-size: 12px; color: #f58220; margin-top: 8px;"></div>
-        </div>
-
-        <div class="modal-backdrop" id="korsakResetPassModal">
-          <div class="modal-box" style="max-width: 420px; border: 1.5px solid #f58220;">
-            <div class="modal-header">
-              <h3 style="color: #fff; font-size: 17px;">🔐 Новый пароль для аккаунта</h3>
-              <button class="modal-close" onclick="document.getElementById('korsakResetPassModal').classList.remove('open')">✕</button>
-            </div>
-            <form onsubmit="submitKorsakNewPassword(event)" class="modal-body" style="gap: 12px;">
-              <p style="font-size: 13px; color: #9ca3af; margin: 0;">Придумайте новый пароль (минимум 6 символов) и сохраните его:</p>
-              <input type="password" id="resetNewPassInput" placeholder="Новый пароль (от 6 символов)" required minlength="6" style="padding: 11px 14px; background: #11131a; border: 1px solid #262938; border-radius: 8px; color: #fff; font-size: 14px;">
-              <input type="password" id="resetNewPassConfirmInput" placeholder="Повторите новый пароль" required minlength="6" style="padding: 11px 14px; background: #11131a; border: 1px solid #262938; border-radius: 8px; color: #fff; font-size: 14px;">
-              <button type="submit" id="resetPassSubmitBtn" style="padding: 12px; background: #10b981; color: #111; border: none; border-radius: 8px; font-weight: 800; font-size: 14px; cursor: pointer;">Сохранить новый пароль</button>
-              <div id="resetPassStatusMsg" style="font-size: 12px; font-weight: 600;"></div>
-            </form>
-          </div>
         </div>
 
         <!-- Способ 2: Официальный виджет Telegram -->
@@ -2897,6 +2914,7 @@ async function requestKorsakPasswordReset() {
   try {
     const pkce = await _generatePkcePair();
     localStorage.setItem('korsak_pkce_verifier', pkce.verifier);
+    sessionStorage.setItem('korsak_pkce_verifier', pkce.verifier);
     const redirectUrl = window.location.origin + window.location.pathname;
     const res = await fetch(SUPABASE_URL + '/auth/v1/recover?redirect_to=' + encodeURIComponent(redirectUrl), {
       method: 'POST',
@@ -2935,10 +2953,11 @@ let _korsakRecoveryToken = '';
     }
 
     const searchParams = new URLSearchParams(window.location.search || '');
-    const authCode = searchParams.get('code');
-    const verifier = localStorage.getItem('korsak_pkce_verifier') || '';
+    const authCode = searchParams.get('code') || searchParams.get('token');
+    const verifier = localStorage.getItem('korsak_pkce_verifier') || sessionStorage.getItem('korsak_pkce_verifier') || '';
     if (authCode && verifier) {
       localStorage.removeItem('korsak_pkce_verifier');
+      sessionStorage.removeItem('korsak_pkce_verifier');
       searchParams.delete('code');
       const cleanUrl = window.location.pathname + (searchParams.toString() ? '?' + searchParams.toString() : '');
       history.replaceState(null, '', cleanUrl);
