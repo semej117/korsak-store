@@ -382,8 +382,9 @@ async function staffLogin(e) {
 }
 
 function staffLogout() {
-  ACCESS_TOKEN = '';
+  if (typeof lockStaffVault === 'function') lockStaffVault('');
   sessionStorage.removeItem('korsak_staff_jwt');
+  ACCESS_TOKEN = '';
   document.getElementById('staffApp').style.display = 'none';
   document.getElementById('staffLoginCard').style.display = 'block';
 }
@@ -1738,7 +1739,7 @@ async function unlockStaffVault(e) {
 
     if (isBrandNewVault) {
       const canaryEnc = await vaultEncryptObj({ role: 'canary' });
-      await fetch(SB_URL + '/rest/v1/staff_accounts', {
+      const cRes = await fetch(SB_URL + '/rest/v1/staff_accounts', {
         method: 'POST',
         headers: authHeaders({ 'Prefer': 'return=minimal' }),
         body: JSON.stringify({
@@ -1751,6 +1752,12 @@ async function unlockStaffVault(e) {
           enc_secret: canaryEnc
         })
       });
+      if (!cRes.ok) {
+        _vaultCryptoKey = null;
+        st.style.color = '#f87171';
+        st.textContent = '❌ Ошибка записи ключа в БД (' + cRes.status + '). Проверьте RLS!';
+        return;
+      }
     }
 
     const ok = await loadStaffVaultAccounts();
@@ -1787,7 +1794,7 @@ function buildDirectWebmailUrl(emailStr) {
   if (!em || !em.includes('@')) return '';
   const dom = em.split('@').pop() || '';
   if (dom.includes('gmail') || dom.includes('googlemail')) {
-    return 'https:/' + '/accounts.' + 'google.' + 'com/AccountChooser?Email=' + encodeURIComponent(em) + '&continue=https%3A%2F%https://google.com';
+    return 'https:/' + '/accounts.' + 'google.' + 'com/AccountChooser?Email=' + encodeURIComponent(em) + '&continue=https%3A%2F%2Fmail.' + 'google.' + 'com';
   }
   if (dom.includes('yandex') || dom === 'ya.ru') {
     return 'https:/' + '/mail.' + 'yandex.' + 'ru/';
@@ -1841,6 +1848,9 @@ async function createStaffVaultAccount(e) {
   const games = document.getElementById('vAccGames').value.trim();
   const note = document.getElementById('vAccNote').value.trim();
 
+  const subBtn = e.target.querySelector('button[type="submit"]');
+  if (subBtn) subBtn.disabled = true;
+  try {
   const encSecret = await vaultEncryptObj({ email: email, login: login, password: pass, note: note });
   const res = await fetch(SB_URL + '/rest/v1/staff_accounts', {
     method: 'POST',
@@ -1859,6 +1869,9 @@ async function createStaffVaultAccount(e) {
   if (!res.ok) { alert('Ошибка сохранения аккаунта (' + res.status + ')'); return; }
   e.target.reset();
   await loadStaffVaultAccounts();
+  } finally {
+    if (subBtn) subBtn.disabled = false;
+  }
 }
 
 function copyVaultSecretWithWipe(val, btnEl) {
