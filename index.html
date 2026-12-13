@@ -1218,7 +1218,8 @@ body.modal-open { overflow: hidden !important; }
       <a href="#docs" onclick="openModal('offer'); return false;">Оферта</a>
     </nav>
 
-    <div class="nav-cta" style="align-items: center; gap: 10px;">
+    <div class="nav-cta" style="align-items: center; gap: 8px;">
+      <button type="button" id="korsakBugReportBtn" onclick="openKorsakBugModal()" title="Сообщить об ошибке, баге или предложить идею" style="width: 32px; height: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center; background: #14161f; border: 1px solid rgba(56, 189, 248, 0.45); color: #38bdf8; border-radius: 50%; font-size: 15px; font-weight: 900; cursor: pointer; flex-shrink: 0; transition: 0.15s;" onmouseover="this.style.borderColor='#f58220'; this.style.color='#f58220'" onmouseout="this.style.borderColor='rgba(56, 189, 248, 0.45)'; this.style.color='#38bdf8'">?</button>
       <button type="button" id="korsakLangSwitchBtn" onclick="toggleKorsakSiteLang()" title="Switch language / Сменить язык" style="background: #14161f; border: 1px solid #2b3040; color: #e5e7eb; padding: 6px 10px; border-radius: 9px; font-size: 12px; font-weight: 800; cursor: pointer; transition: 0.15s;" onmouseover="this.style.borderColor='#f58220'" onmouseout="this.style.borderColor='#2b3040'">🌐 RU</button>
       <div id="headerBalancePill" onclick="switchHubTab('profile')" title="Ваш профиль и баланс" style="position: relative; display: none; align-items: center; gap: 10px; background: #14161f; border: 1px solid #2b3040; padding: 6px 12px; border-radius: 10px; cursor: pointer; font-size: 13px; font-weight: 800;">
         <span id="hdrProfileStatusDot" title="Новое уведомление по заказу" style="display: none; width: 9px; height: 9px; border-radius: 50%; background: #10b981; box-shadow: 0 0 8px #10b981; flex-shrink: 0;"></span>
@@ -2136,6 +2137,37 @@ body.modal-open { overflow: hidden !important; }
         <button type="button" id="faqConfirmSendBtn" disabled onclick="confirmAndSendFaqQuestion()" style="flex: 1.4; padding: 11px 14px; background: #262938; color: #6b7280; border: none; border-radius: 10px; font-weight: 800; font-size: 13px; cursor: not-allowed; transition: 0.2s;">⏳ Подождите 5 сек...</button>
       </div>
     </div>
+  </div>
+</div>
+
+<!-- Модальное окно баг-репорта / предложения -->
+<div class="modal-backdrop" id="korsakBugReportModal" onclick="if(event.target===this) this.classList.remove('open')">
+  <div class="modal-box" style="max-width: 480px; border: 1.5px solid rgba(56, 189, 248, 0.5);">
+    <div class="modal-header" style="background: #161822;">
+      <h3 style="color: #fff; font-size: 17px; font-weight: 800;">🐞 Сообщить о баге или идее</h3>
+      <button class="modal-close" onclick="document.getElementById('korsakBugReportModal').classList.remove('open')">✕</button>
+    </div>
+    <form onsubmit="submitKorsakBugReport(event)" class="modal-body" style="gap: 12px;">
+      <p style="font-size: 13px; color: #9ca3af; margin: 0; line-height: 1.45;">Сайт активно развивается! Если вы заметили ошибку, неточность или хотите предложить улучшение — напишите нам. Когда мы всё поправим, вам придёт уведомление в онлайн-чат на сайте.</p>
+      <div>
+        <label style="font-size: 12px; color: #9ca3af; display: block; margin-bottom: 4px;">Тип обращения:</label>
+        <select id="bugReportCategory" style="width: 100%; padding: 10px 12px; background: #11131a; border: 1px solid #262938; border-radius: 8px; color: #fff; font-size: 14px;">
+          <option value="bug">🐞 Нашёл баг / техническую ошибку</option>
+          <option value="idea">💡 Идея / пожелание по улучшению</option>
+          <option value="issue">⚠️ Проблема или недоработка на сайте</option>
+        </select>
+      </div>
+      <div>
+        <label style="font-size: 12px; color: #9ca3af; display: block; margin-bottom: 4px;">Подробное описание:</label>
+        <textarea id="bugReportDesc" rows="4" required minlength="5" maxlength="2000" placeholder="Опишите, что произошло, на какой вкладке или что стоит добавить..." style="width: 100%; padding: 10px 12px; background: #11131a; border: 1px solid #262938; border-radius: 8px; color: #fff; font-size: 14px; font-family: inherit; resize: vertical;"></textarea>
+      </div>
+      <div>
+        <label style="font-size: 12px; color: #9ca3af; display: block; margin-bottom: 4px;">Контакт для связи (необязательно):</label>
+        <input type="text" id="bugReportContact" placeholder="Ваш @telegram или email (уведомление в чат сайта придёт в любом случае)" style="width: 100%; padding: 10px 12px; background: #11131a; border: 1px solid #262938; border-radius: 8px; color: #fff; font-size: 13px;">
+      </div>
+      <button type="submit" id="bugReportSubmitBtn" style="padding: 12px; background: #38bdf8; color: #111; border: none; border-radius: 10px; font-weight: 800; font-size: 14px; cursor: pointer;">📨 Отправить обращение</button>
+      <div id="bugReportStatusMsg" style="font-size: 12.5px; font-weight: 700;"></div>
+    </form>
   </div>
 </div>
 
@@ -8987,6 +9019,88 @@ async function pollKorsakChatTyping() {
 }
 
 setInterval(pollKorsakChatTyping, 1200);
+
+// ==================== БАГ-РЕПОРТЫ И ПОЖЕЛАНИЯ (КНОПКА ?) ====================
+function openKorsakBugModal() {
+  const modal = document.getElementById('korsakBugReportModal');
+  const st = document.getElementById('bugReportStatusMsg');
+  const btn = document.getElementById('bugReportSubmitBtn');
+  if (st) st.textContent = '';
+  if (btn) {
+    btn.disabled = false;
+    btn.textContent = '📨 Отправить обращение';
+  }
+  let u = null;
+  try { u = JSON.parse(localStorage.getItem('korsak_active_user') || 'null'); } catch (e) {}
+  const cInp = document.getElementById('bugReportContact');
+  if (cInp && !cInp.value && u) {
+    cInp.value = u.tg_username || u.email || '';
+  }
+  if (modal) modal.classList.add('open');
+}
+
+async function submitKorsakBugReport(e) {
+  e.preventDefault();
+  const st = document.getElementById('bugReportStatusMsg');
+  const btn = document.getElementById('bugReportSubmitBtn');
+  const descEl = document.getElementById('bugReportDesc');
+  const desc = (descEl ? descEl.value : '').trim();
+  if (desc.length < 5) return;
+
+  const lastSent = Number(localStorage.getItem('korsak_last_bug_ts') || 0);
+  if (Date.now() - lastSent < 60000) {
+    const leftSec = Math.ceil((60000 - (Date.now() - lastSent)) / 1000);
+    st.style.color = '#f58220';
+    st.textContent = '⏳ Подождите ' + leftSec + ' сек. перед отправкой следующего обращения.';
+    return;
+  }
+
+  let u = null;
+  try { u = JSON.parse(localStorage.getItem('korsak_active_user') || 'null'); } catch (err) {}
+  const chatTok = localStorage.getItem('korsak_chat_token') || '';
+  const activeTabEl = Array.from(document.querySelectorAll('.hub-tab-section')).find(function(el) { return el.style.display !== 'none'; });
+  const pageCtx = activeTabEl ? activeTabEl.id : 'tab-home';
+
+  btn.disabled = true;
+  btn.textContent = 'Отправляем...';
+  st.style.color = '#f58220';
+  st.textContent = 'Передаём обращение команде Korsak...';
+
+  try {
+    const res = await fetch(SUPABASE_URL + '/rest/v1/site_bug_reports', {
+      method: 'POST',
+      headers: {
+        'apikey': SUPABASE_KEY,
+        'Authorization': 'Bearer ' + SUPABASE_KEY,
+        'Content-Type': 'application/json',
+        'Prefer': 'return=minimal'
+      },
+      body: JSON.stringify({
+        category: document.getElementById('bugReportCategory').value || 'bug',
+        description: desc,
+        page_context: pageCtx,
+        profile_id: u && u.id ? String(u.id) : '',
+        chat_token: chatTok,
+        contact_info: (document.getElementById('bugReportContact')?.value || '').trim()
+      })
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+
+    localStorage.setItem('korsak_last_bug_ts', String(Date.now()));
+    descEl.value = '';
+    st.style.color = '#10b981';
+    st.textContent = '✅ Спасибо! Обращение принято в работу. Когда мы всё исправим — пришлём уведомление в ваш онлайн-чат на сайте 🦊';
+    btn.textContent = '✓ Отправлено';
+    setTimeout(function() {
+      document.getElementById('korsakBugReportModal').classList.remove('open');
+    }, 2000);
+  } catch (err) {
+    btn.disabled = false;
+    btn.textContent = '📨 Отправить обращение';
+    st.style.color = '#ef4444';
+    st.textContent = '❌ Не удалось отправить: ' + err.message;
+  }
+}
 
 checkTodayFoxLootStatus();
 initFaqCenter();
