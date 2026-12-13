@@ -1789,6 +1789,12 @@ setInterval(function() {
   if (el) el.textContent = mm + ':' + ss;
 }, 1000);
 
+document.addEventListener('visibilitychange', function() {
+  if (_vaultCryptoKey && Date.now() >= _vaultLockDeadline) {
+    lockStaffVault('⏱ Сейф автоматически заблокирован после 10 минут бездействия.');
+  }
+});
+
 function buildDirectWebmailUrl(emailStr) {
   const em = String(emailStr || '').trim().toLowerCase();
   if (!em || !em.includes('@')) return '';
@@ -2186,6 +2192,8 @@ async function removeVaultSlotUser(accId, idx) {
   const acc = _vaultAccountsCache.find(function(x) { return x.id === accId; });
   if (!acc) return;
   const arr = Array.isArray(acc.assigned_users) ? acc.assigned_users.slice() : [];
+  const targetUser = arr[idx] || 'игрока';
+  if (!confirm('Освободить слот (' + targetUser + ') на аккаунте ' + acc.acc_number + '?')) return;
   arr.splice(idx, 1);
   await fetch(SB_URL + '/rest/v1/staff_accounts?id=eq.' + Number(accId), {
     method: 'PATCH',
