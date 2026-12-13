@@ -7353,7 +7353,8 @@ function evaluateUserAchievements(u) {
   if (u.tg_username) done.push('a2');
   if (u.avatar_url) done.push('a3');
   if (wishCnt >= 3) done.push('a4');
-  if (u.has_topup || Number(u.balance || 0) > 0 || spent > 0) done.push('a5');
+  const prevUnl = Array.isArray(u.unlocked_achievements) ? u.unlocked_achievements : [];
+  if (u.has_topup || prevUnl.includes('a5') || Number(u.balance || 0) > 0 || spent > 0) done.push('a5');
   if (u.has_faq_search) done.push('a6');
 
   if (spent >= 25) done.push('a7');
@@ -7483,7 +7484,7 @@ function getAchievementProgressInfo(achId, u) {
     a2:  { cur: u.tg_username ? 1 : 0, max: 1, label: u.tg_username ? ('Привязан: ' + u.tg_username) : 'Telegram не привязан' },
     a3:  { cur: u.avatar_url ? 1 : 0, max: 1, label: u.avatar_url ? 'Аватар установлен' : 'Стандартный аватар' },
     a4:  { cur: Math.min(3, wishCnt), max: 3, label: 'Игр в вишлисте: ' + wishCnt + ' / 3' },
-    a5:  { cur: (u.has_topup || Number(u.balance || 0) > 0 || spent > 0) ? 1 : 0, max: 1, label: 'Пополнение основного счёта' },
+    a5:  { cur: (u.has_topup || (Array.isArray(u.unlocked_achievements) && u.unlocked_achievements.includes('a5')) || Number(u.balance || 0) > 0 || spent > 0) ? 1 : 0, max: 1, label: 'Пополнение основного счёта' },
     a6:  { cur: u.has_faq_search ? 1 : 0, max: 1, label: 'Поиск в Центре помощи (FAQ)' },
     a7:  { cur: Math.min(25, spent), max: 25, label: 'Выкуп: ' + Math.min(25, spent) + ' / 25 ₽' },
     a8:  { cur: u.has_bundle_buy ? 1 : 0, max: 1, label: 'Покупка от 3 игр через корзину' },
@@ -7764,11 +7765,7 @@ renderCloudProfile = async function() {
   await syncUserAchievements();
 };
 
-const _prevTopUpChat = submitTopUpToChat;
-submitTopUpToChat = function() {
-  syncUserAchievements({ topup: true });
-  _prevTopUpChat();
-};
+// Достижение a5 («Своя копилка») выдаётся только после реального зачисления рублей на счёт, а не при создании заявки
 
 const _prevFaqSearchAch = runFaqAiSearch;
 runFaqAiSearch = function(hid) {
@@ -7837,6 +7834,9 @@ async function pollKorsakProfileRealtime() {
         refreshBalanceWidgets();
         if (newRub > oldRub) {
           showBalanceTopUpToast(newRub - oldRub, newRub);
+          if (typeof syncUserAchievements === 'function') {
+            await syncUserAchievements({ topup: true });
+          }
         }
         if (typeof renderCloudProfile === 'function') {
           await renderCloudProfile();
