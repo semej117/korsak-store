@@ -62,9 +62,10 @@
 
   <div id="staffApp" style="display: none;">
     <div style="display: flex; gap: 8px; margin-bottom: 14px; background: #161822; padding: 6px; border-radius: 12px; border: 1px solid #262938; flex-wrap: wrap;">
-      <button type="button" id="stTabDeskBtn" class="btn-dark" style="flex: 1; min-width: 160px; position: relative;" onclick="switchStaffTab('desk')">💬 CRM и Чаты (Desk) <span id="stDeskUnreadBadge" style="display:none;background:#ef4444;color:#fff;padding:1px 7px;border-radius:999px;font-size:11px;margin-left:4px;">0</span></button>
-      <button type="button" id="stTabManageBtn" class="btn-main" style="flex: 1; min-width: 160px;" onclick="switchStaffTab('manage')">🛠️ Управление игроками</button>
-      <button type="button" id="stTabAnalyticsBtn" class="btn-dark" style="flex: 1; min-width: 160px;" onclick="switchStaffTab('analytics')">📊 Аналитика и графики</button>
+      <button type="button" id="stTabDeskBtn" class="btn-dark" style="flex: 1; min-width: 145px; position: relative;" onclick="switchStaffTab('desk')">💬 CRM и Чаты (Desk) <span id="stDeskUnreadBadge" style="display:none;background:#ef4444;color:#fff;padding:1px 7px;border-radius:999px;font-size:11px;margin-left:4px;">0</span></button>
+      <button type="button" id="stTabAccountsBtn" class="btn-dark" style="flex: 1; min-width: 145px;" onclick="switchStaffTab('accounts')">🔑 Склад аккаунтов</button>
+      <button type="button" id="stTabManageBtn" class="btn-main" style="flex: 1; min-width: 145px;" onclick="switchStaffTab('manage')">🛠️ Игроки и промо</button>
+      <button type="button" id="stTabAnalyticsBtn" class="btn-dark" style="flex: 1; min-width: 145px;" onclick="switchStaffTab('analytics')">📊 Аналитика</button>
     </div>
 
     <!-- ВКЛАДКА 1: ПОЛНОЦЕННОЕ РАБОЧЕЕ МЕСТО ОПЕРАТОРА (KORSAK DESK) -->
@@ -139,6 +140,76 @@
             🪪 Здесь появится досье игрока, его баланс, история покупок и пульт быстрой выдачи / возврата.
           </div>
         </div>
+      </div>
+    </div>
+
+    <!-- ВКЛАДКА: ЗАЩИЩЁННЫЙ СЕЙФ И СКЛАД АККАУНТОВ -->
+    <div id="staffPaneAccounts" style="display: none;">
+      <!-- Экран блокировки сейфа -->
+      <div id="vaultLockScreen" class="card" style="max-width: 460px; margin: 24px auto; text-align: center; border: 1.5px solid rgba(245, 130, 32, 0.45);">
+        <div style="font-size: 38px; margin-bottom: 8px;">🔐</div>
+        <h3 style="color: #fff; font-size: 19px; margin-bottom: 6px;">Сейф аккаунтов заблокирован</h3>
+        <p style="font-size: 12.5px; color: #9ca3af; line-height: 1.5; margin-bottom: 16px;">Введите Мастер-пароль (минимум 12 символов) для расшифровки логинов и паролей в памяти браузера. Ключ не сохраняется на сервере.</p>
+        <form onsubmit="unlockStaffVault(event)" style="display: grid; gap: 10px;">
+          <input type="password" id="vaultMasterPassInput" placeholder="Мастер-пароль сейфа (от 12 символов)..." required minlength="12" autocomplete="off" style="text-align: center; font-size: 15px;">
+          <button type="submit" class="btn-main" style="padding: 12px; font-size: 14px;">🔓 Открыть сейф</button>
+        </form>
+        <div id="vaultUnlockStatus" style="font-size: 12px; color: #f87171; margin-top: 10px; font-weight: 700;"></div>
+      </div>
+
+      <!-- Рабочая зона разблокированного сейфа -->
+      <div id="vaultUnlockedArea" style="display: none;">
+        <div class="card">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 16px;">
+            <div>
+              <h3 style="color: #10b981; font-size: 18px;">🔓 Сейф и склад аккаунтов (<span id="vaultAccTotalCount">0</span>)</h3>
+              <p style="font-size: 12px; color: #9ca3af; margin-top: 2px;">AES-256-GCM активен · Автоблокировка через: <strong id="vaultAutoLockTimer" style="color: #f58220;">10:00</strong></p>
+            </div>
+            <div style="display: flex; gap: 8px;">
+              <button type="button" class="btn-dark" onclick="loadStaffVaultAccounts()">🔄 Обновить</button>
+              <button type="button" class="btn-dark" style="color: #f87171; border-color: rgba(248,113,113,0.4);" onclick="lockStaffVault('Сейф закрыт вручную')">🔒 Закрыть сейф</button>
+            </div>
+          </div>
+
+          <form onsubmit="createStaffVaultAccount(event)" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 8px; background: #11131a; border: 1px solid #262938; border-radius: 12px; padding: 14px; margin-bottom: 16px;">
+            <input type="text" id="vAccNum" placeholder="Номер (напр. #001)" required>
+            <select id="vAccPlatform">
+              <option value="steam">🎮 Steam</option>
+              <option value="egs">⚡ Epic Games</option>
+              <option value="other">🛡 Другая платформа</option>
+            </select>
+            <input type="email" id="vAccEmail" placeholder="Почта аккаунта (для быстрого входа)">
+            <input type="text" id="vAccLogin" placeholder="Логин входа" required>
+            <input type="password" id="vAccPass" placeholder="Пароль входа" required>
+            <select id="vAccMode">
+              <option value="online">♾️ Онлайн (1 активный)</option>
+              <option value="offline">🔌 Офлайн-аккаунт</option>
+            </select>
+            <input type="number" id="vAccSlots" value="1" min="1" max="100" placeholder="Макс. слотов">
+            <input type="text" id="vAccGames" placeholder="Игры через запятую (Rust, DayZ...)" required>
+            <input type="text" id="vAccNote" placeholder="Заметки / коды 2FA" style="grid-column: 1 / -1;">
+            <button type="submit" class="btn-green" style="grid-column: 1 / -1;">➕ Зашифровать и добавить на склад</button>
+          </form>
+
+          <input type="text" id="vAccSearchInput" oninput="renderStaffVaultList()" placeholder="🔎 Поиск по номеру, игре, платформе или закреплённому игроку..." style="margin-bottom: 12px;">
+          <div id="vaultAccountsGrid" style="display: grid; gap: 12px;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Модальное окно списка игр аккаунта -->
+    <div id="vaultGamesModal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.78); z-index: 9999; align-items: center; justify-content: center; padding: 16px;">
+      <div style="background: #161822; border: 1.5px solid #f58220; border-radius: 16px; max-width: 520px; width: 100%; padding: 20px; max-height: 85vh; display: flex; flex-direction: column; gap: 12px;">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <h4 id="vModalTitle" style="color: #fff; font-size: 16px;">🎮 Игры на аккаунте</h4>
+          <button type="button" class="btn-dark" style="padding: 5px 10px;" onclick="document.getElementById('vaultGamesModal').style.display='none'">✕</button>
+        </div>
+        <input type="text" id="vModalGameSearch" oninput="renderVaultModalGames()" placeholder="🔎 Быстрый поиск игры внутри этого аккаунта...">
+        <form onsubmit="addGameToVaultModalAccount(event)" style="display: flex; gap: 8px;">
+          <input type="text" id="vModalNewGameInput" placeholder="Добавить игру на этот аккаунт..." required style="flex: 1;">
+          <button type="submit" class="btn-green">+ Добавить</button>
+        </form>
+        <div id="vModalGamesList" style="flex: 1; overflow-y: auto; display: grid; gap: 6px; padding-right: 4px;"></div>
       </div>
     </div>
 
@@ -482,22 +553,24 @@ let _anDays = 14;
 function switchStaffTab(tab) {
   const isAn = tab === 'analytics';
   const isDesk = tab === 'desk';
-  const isMan = !isAn && !isDesk;
+  const isAcc = tab === 'accounts';
+  const isMan = !isAn && !isDesk && !isAcc;
 
   const wrapEl = document.querySelector('.wrap');
   if (wrapEl) wrapEl.classList.toggle('desk-wide', isDesk);
 
   document.getElementById('staffPaneDesk').style.display = isDesk ? 'block' : 'none';
+  document.getElementById('staffPaneAccounts').style.display = isAcc ? 'block' : 'none';
   document.getElementById('staffPaneManage').style.display = isMan ? 'block' : 'none';
   document.getElementById('staffPaneAnalytics').style.display = isAn ? 'block' : 'none';
 
   document.getElementById('stTabDeskBtn').className = isDesk ? 'btn-main' : 'btn-dark';
+  document.getElementById('stTabAccountsBtn').className = isAcc ? 'btn-main' : 'btn-dark';
   document.getElementById('stTabManageBtn').className = isMan ? 'btn-main' : 'btn-dark';
   document.getElementById('stTabAnalyticsBtn').className = isAn ? 'btn-main' : 'btn-dark';
 
-  if (isDesk) {
-    loadDeskThreads(false);
-  }
+  if (isDesk) loadDeskThreads(false);
+  if (isAcc && _vaultCryptoKey) loadStaffVaultAccounts();
   if (isAn) loadStaffAnalytics();
 }
 
@@ -1369,6 +1442,7 @@ async function renderDeskClientInspector(th) {
         '<option value="online"' + (!guessOff ? ' selected' : '') + '>♾️ Бессрочный онлайн</option>' +
         '<option value="offline"' + (guessOff ? ' selected' : '') + '>🔌 Офлайн-аккаунт (30 дн.)</option>' +
       '</select>' +
+      '<select id="deskWarehouseAccSelect" style="padding:8px 10px;font-size:12px;border-color:rgba(56,189,248,0.4);"><option value="">⏳ Подбор аккаунта со склада...</option></select>' +
       '<button type="button" class="btn-green" style="padding:9px;font-size:12.5px;" onclick="executeDeskGameIssue(\'' + p.id + '\')">🎮 Выдать + отправить правила</button>' +
     '</div>' +
 
@@ -1385,6 +1459,7 @@ async function renderDeskClientInspector(th) {
     '<div id="deskInspectorRecentTx" style="background:#11131a;border:1px solid #262938;border-radius:12px;padding:12px;font-size:11.5px;color:#9ca3af;">⏳ Загрузка операций...</div>';
 
   loadDeskInspectorTx(p.id);
+  populateDeskWarehouseSelect(guessGame, guessOff ? 'offline' : 'online');
 }
 
 async function executeDeskGameIssue(pid) {
@@ -1402,6 +1477,12 @@ async function executeDeskGameIssue(pid) {
     ? ('🎮 Офлайн-доступ по игре «' + title + '» выдан! Приятной игры 🦊\n\n1. Скачайте игру в Steam (НЕ запускайте её при включённом интернете!).\n2. Сразу после загрузки нажмите в левом верхнем углу «Steam → Перейти в автономный режим» и играйте только в нём.\n3. Гарантия на вход — 30 дней. Не меняйте данные аккаунта!')
     : ('🎮 Бессрочный доступ по игре «' + title + '» выдан! Приятной игры 🦊\n\nСкачивайте игру из библиотеки Steam — онлайн и облако Steam Cloud работают.\n🚫 Не меняйте пароль/почту/ник/регион, не привязывайте карты и не используйте читы/SAM.\nЕсли переустановите Windows — просто напишите сюда, повторный вход бесплатно!');
 
+  const whAccId = Number(document.getElementById('deskWarehouseAccSelect')?.value || 0);
+  if (whAccId > 0) {
+    const pObj = PLAYERS.find(function(x) { return x.id === pid; });
+    const uLbl = (pObj && (pObj.tg_username || pObj.email)) || pid;
+    await assignUserToVaultAccount(whAccId, uLbl + ' (' + title + ')');
+  }
   await sendDeskQuickText(msg);
 
   // Помечаем открытые выигрыши кейсов этого игрока как выданные, если название совпадает
@@ -1566,7 +1647,523 @@ setInterval(function() {
   }
 }, 4000);
 
+// ==================== КРИПТОДВИЖОК СЕЙФА АККАУНТОВ (AES-256-GCM) ====================
+let _vaultCryptoKey = null;
+let _vaultLockDeadline = 0;
+let _vaultAccountsCache = [];
+const VAULT_SALT_STR = 'KORSAK_ZERO_KNOWLEDGE_VAULT_2026_SALT';
+
+function touchVaultActivity() {
+  if (_vaultCryptoKey) _vaultLockDeadline = Date.now() + 600000;
+}
+
+function lockStaffVault(reasonText) {
+  _vaultCryptoKey = null;
+  _vaultLockDeadline = 0;
+  _vaultAccountsCache = [];
+  const grid = document.getElementById('vaultAccountsGrid');
+  if (grid) grid.innerHTML = '';
+  const modal = document.getElementById('vaultGamesModal');
+  if (modal) modal.style.display = 'none';
+  const lockBox = document.getElementById('vaultLockScreen');
+  const unlBox = document.getElementById('vaultUnlockedArea');
+  if (lockBox) lockBox.style.display = 'block';
+  if (unlBox) unlBox.style.display = 'none';
+  const st = document.getElementById('vaultUnlockStatus');
+  if (st) st.textContent = reasonText || '';
+}
+
+async function deriveVaultAesKey(masterPass) {
+  const enc = new TextEncoder();
+  const baseKey = await window.crypto.subtle.importKey('raw', enc.encode(masterPass), 'PBKDF2', false, ['deriveKey']);
+  return window.crypto.subtle.deriveKey(
+    { name: 'PBKDF2', salt: enc.encode(VAULT_SALT_STR), iterations: 250000, hash: 'SHA-256' },
+    baseKey,
+    { name: 'AES-GCM', length: 256 },
+    false,
+    ['encrypt', 'decrypt']
+  );
+}
+
+async function vaultEncryptObj(obj) {
+  const iv = window.crypto.getRandomValues(new Uint8Array(12));
+  const plain = new TextEncoder().encode(JSON.stringify(Object.assign({ canary: 'KORSAK_VAULT_OK' }, obj)));
+  const cipher = await window.crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, _vaultCryptoKey, plain);
+  const ivB64 = btoa(String.fromCharCode.apply(null, Array.from(iv)));
+  const cB64 = btoa(String.fromCharCode.apply(null, Array.from(new Uint8Array(cipher))));
+  return 'v1:' + ivB64 + ':' + cB64;
+}
+
+async function vaultDecryptObj(encStr) {
+  const parts = String(encStr || '').split(':');
+  if (parts.length !== 3 || parts[0] !== 'v1') throw new Error('Неверный формат шифра');
+  const iv = Uint8Array.from(atob(parts[1]), function(ch) { return ch.charCodeAt(0); });
+  const data = Uint8Array.from(atob(parts[2]), function(ch) { return ch.charCodeAt(0); });
+  const decBuf = await window.crypto.subtle.decrypt({ name: 'AES-GCM', iv: iv }, _vaultCryptoKey, data);
+  const parsed = JSON.parse(new TextDecoder().decode(decBuf));
+  if (parsed.canary !== 'KORSAK_VAULT_OK') throw new Error('Контрольная фраза не совпала');
+  return parsed;
+}
+
+async function unlockStaffVault(e) {
+  e.preventDefault();
+  const inp = document.getElementById('vaultMasterPassInput');
+  const st = document.getElementById('vaultUnlockStatus');
+  const pass = (inp ? inp.value : '').trim();
+  if (pass.length < 12) { st.textContent = '❌ Мастер-пароль должен быть не короче 12 символов!'; return; }
+  st.style.color = '#f58220';
+  st.textContent = '⏳ Выработка ключа AES-256 и проверка доступа...';
+  try {
+    _vaultCryptoKey = await deriveVaultAesKey(pass);
+    if (inp) inp.value = '';
+    const ok = await loadStaffVaultAccounts();
+    if (!ok) return;
+    document.getElementById('vaultLockScreen').style.display = 'none';
+    document.getElementById('vaultUnlockedArea').style.display = 'block';
+    st.textContent = '';
+    touchVaultActivity();
+  } catch (err) {
+    _vaultCryptoKey = null;
+    st.style.color = '#f87171';
+    st.textContent = '❌ Неверный мастер-пароль или нет прав доступа в RLS!';
+  }
+}
+
+setInterval(function() {
+  if (!_vaultCryptoKey) return;
+  const leftMs = _vaultLockDeadline - Date.now();
+  if (leftMs <= 0) {
+    lockStaffVault('⏱ Сейф автоматически заблокирован после 10 минут бездействия.');
+    return;
+  }
+  const sec = Math.floor(leftMs / 1000);
+  const mm = String(Math.floor(sec / 60)).padStart(2, '0');
+  const ss = String(sec % 60).padStart(2, '0');
+  const el = document.getElementById('vaultAutoLockTimer');
+  if (el) el.textContent = mm + ':' + ss;
+}, 1000);
+
+function buildDirectWebmailUrl(emailStr) {
+  const em = String(emailStr || '').trim().toLowerCase();
+  if (!em || !em.includes('@')) return '';
+  const dom = em.split('@').pop() || '';
+  if (dom.includes('gmail') || dom.includes('googlemail')) {
+    return 'https:/' + '/accounts.' + 'google.' + 'com/AccountChooser?Email=' + encodeURIComponent(em) + '&continue=https%3A%2F%https://google.com';
+  }
+  if (dom.includes('yandex') || dom === 'ya.ru') {
+    return 'https:/' + '/mail.' + 'yandex.' + 'ru/';
+  }
+  if (dom.includes('mail.ru') || dom.includes('bk.ru') || dom.includes('inbox.ru') || dom.includes('list.ru')) {
+    return 'https:/' + '/e.mail.' + 'ru/login?email=' + encodeURIComponent(em);
+  }
+  return '';
+}
+
+async function loadStaffVaultAccounts() {
+  if (!_vaultCryptoKey) return false;
+  touchVaultActivity();
+  const res = await fetch(SB_URL + '/rest/v1/staff_accounts?select=*&order=id.asc', { headers: authHeaders() });
+  if (!res.ok) {
+    const st = document.getElementById('vaultUnlockStatus');
+    if (st) {
+      st.style.color = '#f87171';
+      st.textContent = '❌ Доступ запрещён RLS (' + res.status + '). Проверьте UID в политике Supabase!';
+    }
+    _vaultCryptoKey = null;
+    return false;
+  }
+  const rows = await res.json();
+  const decrypted = [];
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows.at(i);
+    const sec = await vaultDecryptObj(r.enc_secret);
+    decrypted.push(Object.assign({}, r, { secret: sec }));
+  }
+  _vaultAccountsCache = decrypted;
+  const cntEl = document.getElementById('vaultAccTotalCount');
+  if (cntEl) cntEl.textContent = decrypted.length;
+  renderStaffVaultList();
+  return true;
+}
+
+async function createStaffVaultAccount(e) {
+  e.preventDefault();
+  if (!_vaultCryptoKey) return;
+  touchVaultActivity();
+
+  const num = document.getElementById('vAccNum').value.trim();
+  const plat = document.getElementById('vAccPlatform').value;
+  const email = document.getElementById('vAccEmail').value.trim();
+  const login = document.getElementById('vAccLogin').value.trim();
+  const pass = document.getElementById('vAccPass').value.trim();
+  const mode = document.getElementById('vAccMode').value;
+  const slots = Math.max(1, Number(document.getElementById('vAccSlots').value || 1));
+  const games = document.getElementById('vAccGames').value.trim();
+  const note = document.getElementById('vAccNote').value.trim();
+
+  const encSecret = await vaultEncryptObj({ email: email, login: login, password: pass, note: note });
+  const res = await fetch(SB_URL + '/rest/v1/staff_accounts', {
+    method: 'POST',
+    headers: authHeaders({ 'Prefer': 'return=minimal' }),
+    body: JSON.stringify({
+      acc_number: num,
+      platform: plat,
+      games_list: games,
+      acc_mode: mode,
+      max_slots: slots,
+      assigned_users: [],
+      enc_secret: encSecret,
+      last_checked_at: new Date().toISOString()
+    })
+  });
+  if (!res.ok) { alert('Ошибка сохранения аккаунта (' + res.status + ')'); return; }
+  e.target.reset();
+  await loadStaffVaultAccounts();
+}
+
+function copyVaultSecretWithWipe(val, btnEl) {
+  touchVaultActivity();
+  navigator.clipboard.writeText(val);
+  const prevTxt = btnEl.textContent;
+  btnEl.textContent = '✅ Скопировано (очистится через 20с)';
+  setTimeout(function() {
+    btnEl.textContent = prevTxt;
+    navigator.clipboard.writeText('').catch(function() {});
+  }, 20000);
+}
+
+function toggleVaultPassReveal(accId, btnEl) {
+  touchVaultActivity();
+  const span = document.getElementById('vPassSpan_' + accId);
+  const item = _vaultAccountsCache.find(function(x) { return x.id === accId; });
+  if (!span || !item) return;
+  const isShown = span.getAttribute('data-shown') === '1';
+  if (isShown) {
+    span.textContent = '••••••••••••';
+    span.setAttribute('data-shown', '0');
+    btnEl.textContent = '👁';
+  } else {
+    span.textContent = item.secret.password || '';
+    span.setAttribute('data-shown', '1');
+    btnEl.textContent = '🙈';
+    setTimeout(function() {
+      if (span.getAttribute('data-shown') === '1') {
+        span.textContent = '••••••••••••';
+        span.setAttribute('data-shown', '0');
+        btnEl.textContent = '👁';
+      }
+    }, 15000);
+  }
+}
+
+async function markVaultAccountChecked(accId) {
+  touchVaultActivity();
+  await fetch(SB_URL + '/rest/v1/staff_accounts?id=eq.' + Number(accId), {
+    method: 'PATCH',
+    headers: authHeaders({ 'Prefer': 'return=minimal' }),
+    body: JSON.stringify({ last_checked_at: new Date().toISOString() })
+  });
+  await loadStaffVaultAccounts();
+}
+
+async function deleteVaultAccount(accId) {
+  touchVaultActivity();
+  if (!confirm('Удалить этот аккаунт со склада навсегда?')) return;
+  await fetch(SB_URL + '/rest/v1/staff_accounts?id=eq.' + Number(accId), { method: 'DELETE', headers: authHeaders() });
+  await loadStaffVaultAccounts();
+}
+
+function renderStaffVaultList() {
+  const box = document.getElementById('vaultAccountsGrid');
+  if (!box) return;
+  const q = (document.getElementById('vAccSearchInput')?.value || '').trim().toLowerCase();
+  const filtered = _vaultAccountsCache.filter(function(a) {
+    if (!q) return true;
+    const assignedStr = (Array.isArray(a.assigned_users) ? a.assigned_users.join(' ') : '').toLowerCase();
+    return (a.acc_number || '').toLowerCase().includes(q)
+      || (a.games_list || '').toLowerCase().includes(q)
+      || (a.platform || '').toLowerCase().includes(q)
+      || (a.secret.login || '').toLowerCase().includes(q)
+      || assignedStr.includes(q);
+  });
+
+  if (!filtered.length) {
+    box.innerHTML = '<div style="color:#9ca3af;font-size:13px;">Аккаунты по запросу не найдены.</div>';
+    return;
+  }
+
+  box.innerHTML = '';
+  filtered.forEach(function(a) {
+    const gamesArr = (a.games_list || '').split(',').map(function(s) { return s.trim(); }).filter(Boolean);
+    const assigned = Array.isArray(a.assigned_users) ? a.assigned_users : [];
+    const freeSlots = Math.max(0, Number(a.max_slots || 1) - assigned.length);
+    const chkDate = a.last_checked_at ? new Date(a.last_checked_at).toLocaleDateString('ru-RU') : '—';
+    const platBadge = a.platform === 'egs' ? '⚡ Epic Games' : (a.platform === 'other' ? '🛡 Другая' : '🎮 Steam');
+    const mailUrl = buildDirectWebmailUrl(a.secret.email);
+
+    const card = document.createElement('div');
+    card.style.cssText = 'background:#11131a;border:1px solid ' + (freeSlots > 0 ? 'rgba(16,185,129,0.4)' : '#262938') + ';border-radius:14px;padding:14px;display:grid;gap:10px;';
+
+    const topRow = document.createElement('div');
+    topRow.style.cssText = 'display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;';
+    topRow.innerHTML =
+      '<div><strong style="color:#fff;font-size:15px;">' + a.acc_number + '</strong> · <span style="color:#38bdf8;font-size:12px;font-weight:700;">' + platBadge + '</span> · <span style="font-size:12px;color:#f58220;font-weight:700;">' + (a.acc_mode === 'offline' ? '🔌 Офлайн' : '♾️ Онлайн') + '</span></div>' +
+      '<div style="font-size:12px;font-weight:800;color:' + (freeSlots > 0 ? '#10b981' : '#f87171') + ';">Слоты: ' + assigned.length + ' / ' + a.max_slots + ' (свободно: ' + freeSlots + ') · Проверен: ' + chkDate + '</div>';
+    card.appendChild(topRow);
+
+    const credRow = document.createElement('div');
+    credRow.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#161822;padding:10px;border-radius:10px;font-size:12.5px;';
+
+    const loginSpan = document.createElement('span');
+    loginSpan.innerHTML = 'Логин: <strong style="color:#fff;">' + (a.secret.login || '—') + '</strong>';
+    credRow.appendChild(loginSpan);
+
+    const copyLoginBtn = document.createElement('button');
+    copyLoginBtn.type = 'button';
+    copyLoginBtn.className = 'btn-dark';
+    copyLoginBtn.style.cssText = 'padding:4px 8px;font-size:11px;';
+    copyLoginBtn.textContent = '📋 Логин';
+    copyLoginBtn.onclick = function() { copyVaultSecretWithWipe(a.secret.login || '', copyLoginBtn); };
+    credRow.appendChild(copyLoginBtn);
+
+    const passWrap = document.createElement('span');
+    passWrap.innerHTML = 'Пароль: <strong id="vPassSpan_' + a.id + '" data-shown="0" style="color:#f58220;">••••••••••••</strong>';
+    credRow.appendChild(passWrap);
+
+    const revBtn = document.createElement('button');
+    revBtn.type = 'button';
+    revBtn.className = 'btn-dark';
+    revBtn.style.cssText = 'padding:4px 8px;font-size:11px;';
+    revBtn.textContent = '👁';
+    revBtn.onclick = function() { toggleVaultPassReveal(a.id, revBtn); };
+    credRow.appendChild(revBtn);
+
+    const copyPassBtn = document.createElement('button');
+    copyPassBtn.type = 'button';
+    copyPassBtn.className = 'btn-dark';
+    copyPassBtn.style.cssText = 'padding:4px 8px;font-size:11px;';
+    copyPassBtn.textContent = '📋 Пароль';
+    copyPassBtn.onclick = function() { copyVaultSecretWithWipe(a.secret.password || '', copyPassBtn); };
+    credRow.appendChild(copyPassBtn);
+
+    if (a.secret.email) {
+      const mailSpan = document.createElement('span');
+      mailSpan.innerHTML = 'Почта: <strong style="color:#d1d5db;">' + a.secret.email + '</strong>';
+      credRow.appendChild(mailSpan);
+      if (mailUrl) {
+        const mailBtn = document.createElement('button');
+        mailBtn.type = 'button';
+        mailBtn.className = 'btn-blue';
+        mailBtn.style.cssText = 'padding:4px 9px;font-size:11px;';
+        mailBtn.textContent = '✉️ Войти в почту ↗';
+        mailBtn.onclick = function() { touchVaultActivity(); window.open(mailUrl, '_blank'); };
+        credRow.appendChild(mailBtn);
+      }
+    }
+    card.appendChild(credRow);
+
+    if (a.secret.note) {
+      const noteDiv = document.createElement('div');
+      noteDiv.style.cssText = 'font-size:12px;color:#9ca3af;';
+      noteDiv.textContent = '📝 Заметка: ' + a.secret.note;
+      card.appendChild(noteDiv);
+    }
+
+    const slotsDiv = document.createElement('div');
+    slotsDiv.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;';
+    slotsDiv.innerHTML = '<span style="color:#9ca3af;">Закреплены:</span>' + (assigned.length ? '' : '<span style="color:#6b7280;">пока никого</span>');
+    assigned.forEach(function(uLabel, uIdx) {
+      const chip = document.createElement('span');
+      chip.style.cssText = 'background:#1e2230;border:1px solid #2e3346;padding:3px 8px;border-radius:6px;color:#fff;display:inline-flex;align-items:center;gap:6px;';
+      chip.textContent = uLabel + ' ';
+      const delU = document.createElement('button');
+      delU.type = 'button';
+      delU.style.cssText = 'background:none;border:none;color:#f87171;padding:0;font-size:12px;cursor:pointer;';
+      delU.textContent = '✕';
+      delU.title = 'Освободить слот';
+      delU.onclick = function() { removeVaultSlotUser(a.id, uIdx); };
+      chip.appendChild(delU);
+      slotsDiv.appendChild(chip);
+    });
+    card.appendChild(slotsDiv);
+
+    const actionsRow = document.createElement('div');
+    actionsRow.style.cssText = 'display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;';
+
+    const gamesBtn = document.createElement('button');
+    gamesBtn.type = 'button';
+    gamesBtn.className = 'btn-main';
+    gamesBtn.style.cssText = 'padding:6px 12px;font-size:12px;';
+    gamesBtn.textContent = '🎮 Игры на аккаунте (' + gamesArr.length + '): ' + gamesArr.slice(0, 3).join(', ') + (gamesArr.length > 3 ? '...' : '');
+    gamesBtn.onclick = function() { openVaultGamesModal(a.id); };
+    actionsRow.appendChild(gamesBtn);
+
+    const rightBtns = document.createElement('div');
+    rightBtns.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;';
+
+    const addSlotBtn = document.createElement('button');
+    addSlotBtn.type = 'button';
+    addSlotBtn.className = 'btn-green';
+    addSlotBtn.style.cssText = 'padding:6px 10px;font-size:11.5px;';
+    addSlotBtn.textContent = '+ Закрепить игрока';
+    addSlotBtn.onclick = function() { promptAddVaultSlotUser(a.id); };
+    rightBtns.appendChild(addSlotBtn);
+
+    const chkBtn = document.createElement('button');
+    chkBtn.type = 'button';
+    chkBtn.className = 'btn-dark';
+    chkBtn.style.cssText = 'padding:6px 10px;font-size:11.5px;';
+    chkBtn.textContent = '✅ Проверен сегодня';
+    chkBtn.onclick = function() { markVaultAccountChecked(a.id); };
+    rightBtns.appendChild(chkBtn);
+
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.className = 'btn-dark';
+    delBtn.style.cssText = 'padding:6px 10px;font-size:11.5px;color:#f87171;';
+    delBtn.textContent = '🗑';
+    delBtn.onclick = function() { deleteVaultAccount(a.id); };
+    rightBtns.appendChild(delBtn);
+
+    actionsRow.appendChild(rightBtns);
+    card.appendChild(actionsRow);
+    box.appendChild(card);
+  });
+}
+
+let _activeVaultModalAccId = 0;
+
+function openVaultGamesModal(accId) {
+  touchVaultActivity();
+  _activeVaultModalAccId = accId;
+  const acc = _vaultAccountsCache.find(function(x) { return x.id === accId; });
+  if (!acc) return;
+  document.getElementById('vModalTitle').textContent = '🎮 Игры на аккаунте ' + acc.acc_number;
+  document.getElementById('vModalGameSearch').value = '';
+  document.getElementById('vaultGamesModal').style.display = 'flex';
+  renderVaultModalGames();
+}
+
+function renderVaultModalGames() {
+  const acc = _vaultAccountsCache.find(function(x) { return x.id === _activeVaultModalAccId; });
+  const listEl = document.getElementById('vModalGamesList');
+  if (!acc || !listEl) return;
+  const q = (document.getElementById('vModalGameSearch')?.value || '').trim().toLowerCase();
+  const games = (acc.games_list || '').split(',').map(function(s) { return s.trim(); }).filter(Boolean);
+  const filtered = games.filter(function(g) { return !q || g.toLowerCase().includes(q); });
+
+  listEl.innerHTML = '';
+  if (!filtered.length) {
+    listEl.innerHTML = '<div style="color:#9ca3af;font-size:13px;padding:8px;">Игр не найдено.</div>';
+    return;
+  }
+  filtered.forEach(function(gName) {
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;background:#11131a;border:1px solid #262938;border-radius:8px;padding:8px 10px;font-size:13px;';
+    const lbl = document.createElement('span');
+    lbl.textContent = gName;
+    const delB = document.createElement('button');
+    delB.type = 'button';
+    delB.style.cssText = 'background:none;border:none;color:#f87171;font-size:12px;padding:2px 6px;';
+    delB.textContent = '✕ Удалить';
+    delB.onclick = function() { removeGameFromVaultModalAccount(gName); };
+    row.appendChild(lbl);
+    row.appendChild(delB);
+    listEl.appendChild(row);
+  });
+}
+
+async function addGameToVaultModalAccount(e) {
+  e.preventDefault();
+  touchVaultActivity();
+  const acc = _vaultAccountsCache.find(function(x) { return x.id === _activeVaultModalAccId; });
+  const inp = document.getElementById('vModalNewGameInput');
+  const newG = (inp ? inp.value : '').trim();
+  if (!acc || !newG) return;
+  const games = (acc.games_list || '').split(',').map(function(s) { return s.trim(); }).filter(Boolean);
+  games.push(newG);
+  await fetch(SB_URL + '/rest/v1/staff_accounts?id=eq.' + Number(acc.id), {
+    method: 'PATCH',
+    headers: authHeaders({ 'Prefer': 'return=minimal' }),
+    body: JSON.stringify({ games_list: games.join(', ') })
+  });
+  inp.value = '';
+  await loadStaffVaultAccounts();
+  renderVaultModalGames();
+}
+
+async function removeGameFromVaultModalAccount(gameTitle) {
+  touchVaultActivity();
+  const acc = _vaultAccountsCache.find(function(x) { return x.id === _activeVaultModalAccId; });
+  if (!acc) return;
+  const games = (acc.games_list || '').split(',').map(function(s) { return s.trim(); }).filter(function(g) { return g && g !== gameTitle; });
+  await fetch(SB_URL + '/rest/v1/staff_accounts?id=eq.' + Number(acc.id), {
+    method: 'PATCH',
+    headers: authHeaders({ 'Prefer': 'return=minimal' }),
+    body: JSON.stringify({ games_list: games.join(', ') })
+  });
+  await loadStaffVaultAccounts();
+  renderVaultModalGames();
+}
+
+async function assignUserToVaultAccount(accId, userLabel) {
+  const res = await fetch(SB_URL + '/rest/v1/staff_accounts?id=eq.' + Number(accId) + '&select=assigned_users', { headers: authHeaders() });
+  const rows = res.ok ? await res.json() : [];
+  const row = Array.isArray(rows) ? rows.at(0) : null;
+  if (!row) return;
+  const arr = Array.isArray(row.assigned_users) ? row.assigned_users.slice() : [];
+  arr.push(userLabel);
+  await fetch(SB_URL + '/rest/v1/staff_accounts?id=eq.' + Number(accId), {
+    method: 'PATCH',
+    headers: authHeaders({ 'Prefer': 'return=minimal' }),
+    body: JSON.stringify({ assigned_users: arr })
+  });
+  if (_vaultCryptoKey) await loadStaffVaultAccounts();
+}
+
+async function promptAddVaultSlotUser(accId) {
+  touchVaultActivity();
+  const uName = (prompt('Укажите @username или почту игрока для закрепления слота:') || '').trim();
+  if (!uName) return;
+  await assignUserToVaultAccount(accId, uName);
+}
+
+async function removeVaultSlotUser(accId, idx) {
+  touchVaultActivity();
+  const acc = _vaultAccountsCache.find(function(x) { return x.id === accId; });
+  if (!acc) return;
+  const arr = Array.isArray(acc.assigned_users) ? acc.assigned_users.slice() : [];
+  arr.splice(idx, 1);
+  await fetch(SB_URL + '/rest/v1/staff_accounts?id=eq.' + Number(accId), {
+    method: 'PATCH',
+    headers: authHeaders({ 'Prefer': 'return=minimal' }),
+    body: JSON.stringify({ assigned_users: arr })
+  });
+  await loadStaffVaultAccounts();
+}
+
+async function populateDeskWarehouseSelect(gameTitle, modeVal) {
+  const sel = document.getElementById('deskWarehouseAccSelect');
+  if (!sel) return;
+  const res = await fetch(SB_URL + '/rest/v1/staff_accounts?select=id,acc_number,platform,games_list,acc_mode,max_slots,assigned_users&order=id.asc', { headers: authHeaders() });
+  const rows = res.ok ? await res.json() : [];
+  const qG = String(gameTitle || '').toLowerCase();
+  const freeList = (Array.isArray(rows) ? rows : []).filter(function(a) {
+    const busy = Array.isArray(a.assigned_users) ? a.assigned_users.length : 0;
+    const hasSlot = busy < Number(a.max_slots || 1);
+    const matchMode = !modeVal || a.acc_mode === modeVal;
+    const matchGame = !qG || (a.games_list || '').toLowerCase().includes(qG);
+    return hasSlot && matchMode && matchGame;
+  });
+  sel.innerHTML = '<option value="">— Не привязывать склад —</option>' +
+    freeList.map(function(a) {
+      const busy = Array.isArray(a.assigned_users) ? a.assigned_users.length : 0;
+      return '<option value="' + a.id + '">' + a.acc_number + ' (' + busy + '/' + a.max_slots + ' слот.)</option>';
+    }).join('');
+}
+
 initStaffApp();
+
 </script>
 </body>
 </html>
