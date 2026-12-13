@@ -152,7 +152,8 @@
         <p style="font-size: 12.5px; color: #9ca3af; line-height: 1.5; margin-bottom: 16px;">Введите Мастер-пароль (минимум 12 символов) для расшифровки логинов и паролей в памяти браузера. Ключ не сохраняется на сервере.</p>
         <form onsubmit="unlockStaffVault(event)" style="display: grid; gap: 10px;">
           <input type="password" id="vaultMasterPassInput" placeholder="Мастер-пароль сейфа (от 12 символов)..." required minlength="12" autocomplete="off" style="text-align: center; font-size: 15px;">
-          <button type="submit" class="btn-main" style="padding: 12px; font-size: 14px;">🔓 Открыть сейф</button>
+          <input type="password" id="vaultMasterPassConfirmInput" placeholder="Повторите пароль (только при первом создании сейфа)" autocomplete="off" style="text-align: center; font-size: 13px; border-color: #2e3346;">
+          <button type="submit" class="btn-main" style="padding: 12px; font-size: 14px;">🔓 Открыть / Инициализировать сейф</button>
         </form>
         <div id="vaultUnlockStatus" style="font-size: 12px; color: #f87171; margin-top: 10px; font-weight: 700;"></div>
       </div>
@@ -1708,16 +1709,54 @@ async function vaultDecryptObj(encStr) {
 async function unlockStaffVault(e) {
   e.preventDefault();
   const inp = document.getElementById('vaultMasterPassInput');
+  const confInp = document.getElementById('vaultMasterPassConfirmInput');
   const st = document.getElementById('vaultUnlockStatus');
   const pass = (inp ? inp.value : '').trim();
+  const confPass = (confInp ? confInp.value : '').trim();
+
   if (pass.length < 12) { st.textContent = '❌ Мастер-пароль должен быть не короче 12 символов!'; return; }
   st.style.color = '#f58220';
   st.textContent = '⏳ Выработка ключа AES-256 и проверка доступа...';
+
   try {
+    const chkRes = await fetch(SB_URL + '/rest/v1/staff_accounts?select=id&limit=1', { headers: authHeaders() });
+    if (!chkRes.ok) {
+      st.style.color = '#f87171';
+      st.textContent = '❌ Доступ запрещён RLS (' + chkRes.status + '). Проверьте UID в политике Supabase!';
+      return;
+    }
+    const existingRows = await chkRes.json();
+    const isBrandNewVault = !Array.isArray(existingRows) || existingRows.length === 0;
+
+    if (isBrandNewVault && pass !== confPass) {
+      st.style.color = '#f87171';
+      st.textContent = '⚠️ Сейф ещё пуст! Для первичного создания ключа введите одинаковый пароль в оба поля.';
+      return;
+    }
+
     _vaultCryptoKey = await deriveVaultAesKey(pass);
-    if (inp) inp.value = '';
+
+    if (isBrandNewVault) {
+      const canaryEnc = await vaultEncryptObj({ role: 'canary' });
+      await fetch(SB_URL + '/rest/v1/staff_accounts', {
+        method: 'POST',
+        headers: authHeaders({ 'Prefer': 'return=minimal' }),
+        body: JSON.stringify({
+          acc_number: '__VAULT_CANARY__',
+          platform: 'system',
+          games_list: '',
+          acc_mode: 'online',
+          max_slots: 0,
+          assigned_users: [],
+          enc_secret: canaryEnc
+        })
+      });
+    }
+
     const ok = await loadStaffVaultAccounts();
     if (!ok) return;
+    if (inp) inp.value = '';
+    if (confInp) confInp.value = '';
     document.getElementById('vaultLockScreen').style.display = 'none';
     document.getElementById('vaultUnlockedArea').style.display = 'block';
     st.textContent = '';
@@ -1725,7 +1764,7 @@ async function unlockStaffVault(e) {
   } catch (err) {
     _vaultCryptoKey = null;
     st.style.color = '#f87171';
-    st.textContent = '❌ Неверный мастер-пароль или нет прав доступа в RLS!';
+    st.textContent = '❌ Неверный мастер-пароль! Расшифровка отклонена.';
   }
 }
 
@@ -1777,6 +1816,7 @@ async function loadStaffVaultAccounts() {
   for (let i = 0; i < rows.length; i++) {
     const r = rows.at(i);
     const sec = await vaultDecryptObj(r.enc_secret);
+    if (r.acc_number === '__VAULT_CANARY__') continue;
     decrypted.push(Object.assign({}, r, { secret: sec }));
   }
   _vaultAccountsCache = decrypted;
