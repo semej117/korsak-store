@@ -969,16 +969,18 @@ function setDeskFilter(f) {
 function resolveProfileForDeskThread(token, contactStr) {
   let p = PLAYERS.find(function(x) { return x.chat_token === token; });
   if (p) return p;
-  const raw = String(contactStr || '');
-  const emM = raw.match(/([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/);
+  const raw = String(contactStr || '').toLowerCase();
+  const emM = raw.match(/([a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,})/);
   if (emM) {
-    const em = emM[1].toLowerCase();
-    p = PLAYERS.find(function(x) { return (x.email || '').toLowerCase() === em || x.id.toLowerCase() === 'email_' + em; });
+    const em = emM[1];
+    p = PLAYERS.find(function(x) {
+      return (x.email || '').toLowerCase() === em || (x.id || '').toLowerCase() === 'email_' + em || (x.id || '').toLowerCase().includes(em);
+    });
     if (p) return p;
   }
-  const tgM = raw.match(/@([a-zA-Z0-9_]{3,})/);
+  const tgM = raw.match(/@([a-z0-9_]{3,})/);
   if (tgM) {
-    const tgu = '@' + tgM[1].toLowerCase();
+    const tgu = '@' + tgM[1];
     p = PLAYERS.find(function(x) { return (x.tg_username || '').toLowerCase() === tgu; });
     if (p) return p;
   }
@@ -1750,9 +1752,14 @@ async function unlockStaffVault(e) {
 
   try {
     const chkRes = await fetch(SB_URL + '/rest/v1/staff_accounts?select=id&limit=1', { headers: authHeaders() });
+    if (chkRes.status === 401) {
+      alert('⏱ Сессия входа в стафф-панель истекла (прошло больше 1 часа). Войдите в панель заново.');
+      staffLogout();
+      return;
+    }
     if (!chkRes.ok) {
       st.style.color = '#f87171';
-      st.textContent = '❌ Доступ запрещён RLS (' + chkRes.status + '). Проверьте UID в политике Supabase!';
+      st.textContent = '❌ Доступ запрещён RLS (' + chkRes.status + '). Проверьте права в Supabase!';
       return;
     }
     const existingRows = await chkRes.json();
