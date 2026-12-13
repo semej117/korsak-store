@@ -7709,6 +7709,9 @@ function renderAchievementsPanel() {
   const unlockedSet = new Set((u.unlocked_achievements || []).concat(evaluateUserAchievements(u)));
   const claimedSet = new Set(u.claimed_achievements || []);
 
+  const tabCntEl = document.getElementById('profAchTabCounter');
+  if (tabCntEl) tabCntEl.textContent = '(' + unlockedSet.size + '/24)';
+
   grid.innerHTML = KORSAK_ACHIEVEMENTS.map(function(a) {
     const uOk = unlockedSet.has(a.id);
     const cOk = claimedSet.has(a.id);
