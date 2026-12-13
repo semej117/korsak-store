@@ -166,7 +166,8 @@
               <h3 style="color: #10b981; font-size: 18px;">🔓 Сейф и склад аккаунтов (<span id="vaultAccTotalCount">0</span>)</h3>
               <p style="font-size: 12px; color: #9ca3af; margin-top: 2px;">AES-256-GCM активен · Автоблокировка через: <strong id="vaultAutoLockTimer" style="color: #f58220;">10:00</strong></p>
             </div>
-            <div style="display: flex; gap: 8px;">
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <button type="button" class="btn-blue" onclick="downloadEncryptedVaultBackup()">💾 Бэкап сейфа</button>
               <button type="button" class="btn-dark" onclick="loadStaffVaultAccounts()">🔄 Обновить</button>
               <button type="button" class="btn-dark" style="color: #f87171; border-color: rgba(248,113,113,0.4);" onclick="lockStaffVault('Сейф закрыт вручную')">🔒 Закрыть сейф</button>
             </div>
@@ -2221,6 +2222,23 @@ async function populateDeskWarehouseSelect(gameTitle, modeVal) {
       const busy = Array.isArray(a.assigned_users) ? a.assigned_users.length : 0;
       return '<option value="' + a.id + '">' + a.acc_number + ' (' + busy + '/' + a.max_slots + ' слот.)</option>';
     }).join('');
+}
+
+async function downloadEncryptedVaultBackup() {
+  if (!_vaultCryptoKey) return;
+  touchVaultActivity();
+  const res = await fetch(SB_URL + '/rest/v1/staff_accounts?select=*&order=id.asc', { headers: authHeaders() });
+  if (!res.ok) { alert('Ошибка выгрузки бэкапа'); return; }
+  const rows = await res.json();
+  const blob = new Blob([JSON.stringify({ exported_at: new Date().toISOString(), encrypted: true, rows: rows }, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'korsak_vault_encrypted_' + new Date().toISOString().slice(0, 10) + '.json';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
 }
 
 initStaffApp();
