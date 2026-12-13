@@ -62,10 +62,11 @@
 
   <div id="staffApp" style="display: none;">
     <div style="display: flex; gap: 8px; margin-bottom: 14px; background: #161822; padding: 6px; border-radius: 12px; border: 1px solid #262938; flex-wrap: wrap;">
-      <button type="button" id="stTabDeskBtn" class="btn-dark" style="flex: 1; min-width: 145px; position: relative;" onclick="switchStaffTab('desk')">💬 CRM и Чаты (Desk) <span id="stDeskUnreadBadge" style="display:none;background:#ef4444;color:#fff;padding:1px 7px;border-radius:999px;font-size:11px;margin-left:4px;">0</span></button>
-      <button type="button" id="stTabAccountsBtn" class="btn-dark" style="flex: 1; min-width: 145px;" onclick="switchStaffTab('accounts')">🔑 Склад аккаунтов</button>
-      <button type="button" id="stTabManageBtn" class="btn-main" style="flex: 1; min-width: 145px;" onclick="switchStaffTab('manage')">🛠️ Игроки и промо</button>
-      <button type="button" id="stTabAnalyticsBtn" class="btn-dark" style="flex: 1; min-width: 145px;" onclick="switchStaffTab('analytics')">📊 Аналитика</button>
+      <button type="button" id="stTabDeskBtn" class="btn-dark" style="flex: 1; min-width: 135px; position: relative;" onclick="switchStaffTab('desk')">💬 CRM и Чаты <span id="stDeskUnreadBadge" style="display:none;background:#ef4444;color:#fff;padding:1px 7px;border-radius:999px;font-size:11px;margin-left:4px;">0</span></button>
+      <button type="button" id="stTabAccountsBtn" class="btn-dark" style="flex: 1; min-width: 135px;" onclick="switchStaffTab('accounts')">🔑 Склад</button>
+      <button type="button" id="stTabBugsBtn" class="btn-dark" style="flex: 1; min-width: 135px; position: relative;" onclick="switchStaffTab('bugs')">🐞 Баг-репорты <span id="stBugsUnreadBadge" style="display:none;background:#38bdf8;color:#111;padding:1px 7px;border-radius:999px;font-size:11px;margin-left:4px;font-weight:900;">0</span></button>
+      <button type="button" id="stTabManageBtn" class="btn-main" style="flex: 1; min-width: 135px;" onclick="switchStaffTab('manage')">🛠️ Игроки</button>
+      <button type="button" id="stTabAnalyticsBtn" class="btn-dark" style="flex: 1; min-width: 135px;" onclick="switchStaffTab('analytics')">📊 Аналитика</button>
     </div>
 
     <!-- ВКЛАДКА 1: ПОЛНОЦЕННОЕ РАБОЧЕЕ МЕСТО ОПЕРАТОРА (KORSAK DESK) -->
@@ -212,6 +213,28 @@
           <button type="submit" class="btn-green">+ Добавить</button>
         </form>
         <div id="vModalGamesList" style="flex: 1; overflow-y: auto; display: grid; gap: 6px; padding-right: 4px;"></div>
+      </div>
+    </div>
+
+    <!-- ВКЛАДКА: БАГ-РЕПОРТЫ, НЕДОРАБОТКИ И ПРЕДЛОЖЕНИЯ -->
+    <div id="staffPaneBugs" style="display: none;">
+      <div class="card" style="border: 1.5px solid rgba(56, 189, 248, 0.45);">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;">
+          <div>
+            <h3 style="color: #38bdf8; font-size: 18px;">🐞 Баг-репорты, ошибки и пожелания (<span id="stBugsTotalCount">0</span>)</h3>
+            <p style="font-size: 12px; color: #9ca3af; margin-top: 2px;">При нажатии «✅ Решено + уведомить» игроку автоматически уходит сообщение в онлайн-чат на сайте.</p>
+          </div>
+          <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+            <button type="button" class="js-bug-filter btn-main" data-bfilter="new" onclick="setStaffBugFilter('new')">🆕 Новые</button>
+            <button type="button" class="js-bug-filter btn-dark" data-bfilter="in_progress" onclick="setStaffBugFilter('in_progress')">🛠 В работе</button>
+            <button type="button" class="js-bug-filter btn-dark" data-bfilter="resolved" onclick="setStaffBugFilter('resolved')">✅ Решено</button>
+            <button type="button" class="js-bug-filter btn-dark" data-bfilter="all" onclick="setStaffBugFilter('all')">Все</button>
+            <button type="button" class="btn-dark" onclick="loadStaffBugReports()">🔄</button>
+          </div>
+        </div>
+        <div id="staffBugsListBox" style="display: grid; gap: 12px;">
+          <div style="color: #9ca3af; font-size: 13px;">Загрузка обращений...</div>
+        </div>
       </div>
     </div>
 
@@ -397,6 +420,7 @@ async function initStaffApp() {
   await loadPlayers();
   await loadPromos();
   await loadDeskThreads(false);
+  await loadStaffBugReports();
 }
 
 async function loadPlayers() {
@@ -557,23 +581,27 @@ function switchStaffTab(tab) {
   const isAn = tab === 'analytics';
   const isDesk = tab === 'desk';
   const isAcc = tab === 'accounts';
-  const isMan = !isAn && !isDesk && !isAcc;
+  const isBugs = tab === 'bugs';
+  const isMan = !isAn && !isDesk && !isAcc && !isBugs;
 
   const wrapEl = document.querySelector('.wrap');
   if (wrapEl) wrapEl.classList.toggle('desk-wide', isDesk);
 
   document.getElementById('staffPaneDesk').style.display = isDesk ? 'block' : 'none';
   document.getElementById('staffPaneAccounts').style.display = isAcc ? 'block' : 'none';
+  document.getElementById('staffPaneBugs').style.display = isBugs ? 'block' : 'none';
   document.getElementById('staffPaneManage').style.display = isMan ? 'block' : 'none';
   document.getElementById('staffPaneAnalytics').style.display = isAn ? 'block' : 'none';
 
   document.getElementById('stTabDeskBtn').className = isDesk ? 'btn-main' : 'btn-dark';
   document.getElementById('stTabAccountsBtn').className = isAcc ? 'btn-main' : 'btn-dark';
+  document.getElementById('stTabBugsBtn').className = isBugs ? 'btn-main' : 'btn-dark';
   document.getElementById('stTabManageBtn').className = isMan ? 'btn-main' : 'btn-dark';
   document.getElementById('stTabAnalyticsBtn').className = isAn ? 'btn-main' : 'btn-dark';
 
   if (isDesk) loadDeskThreads(false);
   if (isAcc && _vaultCryptoKey) loadStaffVaultAccounts();
+  if (isBugs) loadStaffBugReports();
   if (isAn) loadStaffAnalytics();
 }
 
@@ -2239,6 +2267,152 @@ async function downloadEncryptedVaultBackup() {
   a.click();
   a.remove();
   URL.revokeObjectURL(url);
+}
+
+// ==================== ОБРАБОТКА БАГ-РЕПОРТОВ И ПОЖЕЛАНИЙ ====================
+let _staffBugsCache = [];
+let _staffBugFilter = 'new';
+
+function setStaffBugFilter(f) {
+  _staffBugFilter = f;
+  document.querySelectorAll('.js-bug-filter').forEach(function(b) {
+    b.className = b.getAttribute('data-bfilter') === f ? 'js-bug-filter btn-main' : 'js-bug-filter btn-dark';
+  });
+  renderStaffBugReports();
+}
+
+async function loadStaffBugReports() {
+  try {
+    const res = await fetch(SB_URL + '/rest/v1/site_bug_reports?select=*&order=id.desc&limit=200', { headers: authHeaders() });
+    if (!res.ok) return;
+    const rows = await res.json();
+    _staffBugsCache = Array.isArray(rows) ? rows : [];
+    const newCnt = _staffBugsCache.filter(function(r) { return r.status === 'new'; }).length;
+    const badge = document.getElementById('stBugsUnreadBadge');
+    if (badge) {
+      badge.textContent = newCnt;
+      badge.style.display = newCnt > 0 ? 'inline-block' : 'none';
+    }
+    const totEl = document.getElementById('stBugsTotalCount');
+    if (totEl) totEl.textContent = _staffBugsCache.length;
+    renderStaffBugReports();
+  } catch (e) {}
+}
+
+function renderStaffBugReports() {
+  const box = document.getElementById('staffBugsListBox');
+  if (!box) return;
+  const list = _staffBugsCache.filter(function(r) {
+    return _staffBugFilter === 'all' || r.status === _staffBugFilter;
+  });
+  if (!list.length) {
+    box.innerHTML = '<div style="color:#6b7280;font-size:13px;padding:12px;">В этом разделе обращений пока нет.</div>';
+    return;
+  }
+  const catNames = { bug: '🐞 Баг / ошибка', idea: '💡 Идея / пожелание', issue: '⚠️ Проблема на сайте' };
+  const stNames = { new: '🆕 Новый', in_progress: '🛠 В работе', resolved: '✅ Решено' };
+
+  box.innerHTML = '';
+  list.forEach(function(r) {
+    const card = document.createElement('div');
+    card.style.cssText = 'background:#11131a;border:1px solid ' + (r.status === 'resolved' ? 'rgba(16,185,129,0.35)' : (r.status === 'in_progress' ? 'rgba(245,130,32,0.45)' : 'rgba(56,189,248,0.45)')) + ';border-radius:12px;padding:14px;display:grid;gap:8px;';
+
+    const dt = r.created_at ? new Date(r.created_at).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+    const hdr = document.createElement('div');
+    hdr.style.cssText = 'display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;font-size:12px;';
+    hdr.innerHTML = '<div><strong style="color:#fff;">#' + r.id + ' · ' + (catNames[r.category] || r.category) + '</strong> · <span style="color:#9ca3af;">Раздел: ' + (r.page_context || '—') + '</span></div>' +
+      '<div style="font-weight:800;color:#38bdf8;">' + (stNames[r.status] || r.status) + ' · ' + dt + '</div>';
+    card.appendChild(hdr);
+
+    const descDiv = document.createElement('div');
+    descDiv.style.cssText = 'font-size:13.5px;color:#f3f4f6;line-height:1.45;white-space:pre-wrap;background:#161822;padding:10px 12px;border-radius:8px;';
+    descDiv.textContent = r.description;
+    card.appendChild(descDiv);
+
+    const metaDiv = document.createElement('div');
+    metaDiv.style.cssText = 'font-size:11.5px;color:#9ca3af;';
+    metaDiv.textContent = 'Отправитель: ' + (r.contact_info || r.profile_id || 'Гость сайта') + (r.chat_token ? (' · Чат привязан ✅') : ' · Чат не привязан');
+    card.appendChild(metaDiv);
+
+    const repInp = document.createElement('input');
+    repInp.type = 'text';
+    repInp.id = 'bugReplyInp_' + r.id;
+    repInp.value = r.admin_reply || '';
+    repInp.placeholder = 'Комментарий игроку (напр.: Исправили ошибку фильтра, проверьте пожалуйста!)...';
+    repInp.style.cssText = 'padding:8px 10px;font-size:12.5px;';
+    card.appendChild(repInp);
+
+    const btns = document.createElement('div');
+    btns.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;';
+
+    const bWork = document.createElement('button');
+    bWork.type = 'button';
+    bWork.className = 'btn-main';
+    bWork.style.cssText = 'padding:6px 12px;font-size:12px;';
+    bWork.textContent = '🛠 В работу';
+    bWork.onclick = function() { updateStaffBugStatus(r.id, 'in_progress', false); };
+    btns.appendChild(bWork);
+
+    const bDone = document.createElement('button');
+    bDone.type = 'button';
+    bDone.className = 'btn-green';
+    bDone.style.cssText = 'padding:6px 14px;font-size:12px;';
+    bDone.textContent = '✅ Решено + уведомить игрока';
+    bDone.onclick = function() { updateStaffBugStatus(r.id, 'resolved', true); };
+    btns.appendChild(bDone);
+
+    const bDel = document.createElement('button');
+    bDel.type = 'button';
+    bDel.className = 'btn-dark';
+    bDel.style.cssText = 'padding:6px 10px;font-size:12px;color:#f87171;';
+    bDel.textContent = '🗑';
+    bDel.onclick = async function() {
+      if (!confirm('Удалить обращение #' + r.id + '?')) return;
+      await fetch(SB_URL + '/rest/v1/site_bug_reports?id=eq.' + r.id, { method: 'DELETE', headers: authHeaders() });
+      await loadStaffBugReports();
+    };
+    btns.appendChild(bDel);
+
+    card.appendChild(btns);
+    box.appendChild(card);
+  });
+}
+
+async function updateStaffBugStatus(bugId, nextStatus, notifyClient) {
+  const item = _staffBugsCache.find(function(x) { return x.id === bugId; });
+  if (!item) return;
+  const replyTxt = (document.getElementById('bugReplyInp_' + bugId)?.value || '').trim();
+
+  await fetch(SB_URL + '/rest/v1/site_bug_reports?id=eq.' + Number(bugId), {
+    method: 'PATCH',
+    headers: authHeaders({ 'Prefer': 'return=minimal' }),
+    body: JSON.stringify({
+      status: nextStatus,
+      admin_reply: replyTxt,
+      resolved_at: nextStatus === 'resolved' ? new Date().toISOString() : null
+    })
+  });
+
+  if (notifyClient) {
+    let targetTok = item.chat_token || '';
+    if (item.profile_id) {
+      const pObj = PLAYERS.find(function(p) { return p.id === item.profile_id; });
+      if (pObj && pObj.chat_token) targetTok = pObj.chat_token;
+    }
+    if (targetTok) {
+      const msgBody = '🦊 Спасибо за обращение #' + bugId + '! Ваша заявка («' + item.description.slice(0, 70) + '») рассмотрена и отмечена как решённая ✅' +
+        (replyTxt ? ('\n\n💬 Комментарий команды: ' + replyTxt) : '') +
+        '\n\nОбновите страницу (Ctrl + F5), чтобы проверить изменения!';
+      await fetch(SB_URL + '/rest/v1/site_chat_messages', {
+        method: 'POST',
+        headers: authHeaders({ 'Prefer': 'return=minimal' }),
+        body: JSON.stringify({ chat_token: targetTok, direction: 'out', kind: 'text', body: msgBody, delivered: true })
+      });
+    } else {
+      alert('Статус обновлён на «Решено», но у этого гостя не был открыт онлайн-чат для отправки уведомления.');
+    }
+  }
+  await loadStaffBugReports();
 }
 
 initStaffApp();
