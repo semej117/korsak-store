@@ -970,11 +970,17 @@ function resolveProfileForDeskThread(token, contactStr) {
   let p = PLAYERS.find(function(x) { return x.chat_token === token; });
   if (p) return p;
   const raw = String(contactStr || '').toLowerCase();
-  const emM = raw.match(/([a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,})/);
+  const idM = raw.match(/\b((?:tg_|email_)[^\s|]+)/);
+  if (idM) {
+    const rawId = idM[1];
+    p = PLAYERS.find(function(x) { return (x.id || '').toLowerCase() === rawId; });
+    if (p) return p;
+  }
+  const emM = raw.replace(/\bemail_/g, '').match(/([a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,})/);
   if (emM) {
     const em = emM[1];
     p = PLAYERS.find(function(x) {
-      return (x.email || '').toLowerCase() === em || (x.id || '').toLowerCase() === 'email_' + em || (x.id || '').toLowerCase().includes(em);
+      return (x.email || '').toLowerCase() === em || (x.id || '').toLowerCase() === 'email_' + em;
     });
     if (p) return p;
   }
