@@ -57,6 +57,15 @@
           try {
             var u = JSON.parse(val);
             if (u && (u.id || u.tg_username || u.email)) {
+              var curTok = getToken(false);
+              if (u.id && curTok && window._lastSyncedChatTok !== curTok + ':' + u.id) {
+                window._lastSyncedChatTok = curTok + ':' + u.id;
+                fetch(SB_URL + '/rest/v1/profiles?id=eq.' + encodeURIComponent(u.id), {
+                  method: 'PATCH',
+                  headers: { 'Content-Type': 'application/json', 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY, 'Prefer': 'return=minimal' },
+                  body: JSON.stringify({ chat_token: curTok })
+                }).catch(function () {});
+              }
               var tag = u.tg_username || u.email || '';
               return String(u.id ? (u.id + (tag ? ' | ' + tag : '')) : tag).slice(0, 85);
             }
